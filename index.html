@@ -655,10 +655,15 @@ details.rec-actions.rp:not([open]) .rp-sum::after{transform:rotate(-90deg)}
 /* Legenda dei colori: prima erano pastiglie con la sola parola, e solo due
    su otto spiegavano qualcosa. Una parola come "Fermata" o "Controllo" non si
    indovina il primo giorno, e chi e' nuova e' proprio quella che ne ha bisogno. */
-.symidx{max-width:440px;margin:0 auto 9px;padding:7px 11px 9px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
-.symidx .si-h{font-family:var(--display);font-weight:700;font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted2);margin-bottom:4px}
-.symidx .si{display:flex;align-items:baseline;gap:8px;padding:4px 0;border-top:1px solid var(--line2);font-size:12.5px;line-height:1.34;color:var(--muted)}
-.symidx .si:first-of-type{border-top:0}
+/* Legenda dei simboli: sta a pie' di pagina e parte chiusa, cosi' occupa una
+   riga sola. Chi la cerca la trova sempre nello stesso posto, in fondo. */
+.symidx{max-width:440px;margin:14px auto 0}
+.symidx summary{cursor:pointer;font-family:var(--display);font-weight:600;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);list-style:none}
+.symidx summary::-webkit-details-marker{display:none}
+.symidx summary::before{content:'▸ ';color:var(--acc)}
+.symidx[open] summary::before{content:'▾ '}
+.symidx .si{display:flex;align-items:baseline;gap:8px;padding:3px 0;border-top:1px solid var(--line2);font-size:12.5px;line-height:1.3;color:var(--muted)}
+.symidx .si:first-of-type{border-top:0;margin-top:5px}
 .symidx .si-ic{flex:0 0 19px;font-size:14px;text-align:center}
 .symidx .si-l{font-weight:700;color:var(--ink);white-space:nowrap}
 .symidx .si-d{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
@@ -3042,8 +3047,8 @@ function symIndex(){
   // Maiuscola iniziale qui e non nelle chiavi: quelle stesse parole servono
   // anche dentro le frasi delle pastiglie di stato, dove la maiuscola stonerebbe.
   const cap=x=>{const y=String(x);return y?y.charAt(0).toUpperCase()+y.slice(1):y;};
-  return `<div class="symidx"><div class="si-h">${t('sy_h')}</div>${items.map(([ic,l,d])=>
-    `<div class="si"><span class="si-ic">${ic}</span><span class="si-l">${esc(cap(l))}</span><span class="si-d">${esc(d)}</span></div>`).join('')}</div>`;
+  return `<details class="symidx"><summary>${t('sy_h')}</summary>${items.map(([ic,l,d])=>
+    `<div class="si"><span class="si-ic">${ic}</span><span class="si-l">${esc(cap(l))}</span><span class="si-d">${esc(d)}</span></div>`).join('')}</details>`;
 }
 function viewPiani(){
   const d=DEMO[SESSION.prop]||{arrivi:[],partenze:[]};
@@ -3067,14 +3072,14 @@ function viewPiani(){
       <h4>${t('your_rooms')}${myFloors.length?` · ${myFloors.join(', ')}`:''}</h4>
       ${assigned.map(r=>{const s=roomStatus(r);const info=roomInfo(r);const cfgObj=info.arr||info.stay;const change=info.stay&&isChangeDay(info.stay.dayOfStay,info.stay.nights);const done=s.state==='ready';const freed=info.dep&&info.dep.checkout;const mq=MAINT[SESSION.prop]&&MAINT[SESSION.prop][r];const reassigned=myOv[r]===SESSION.name;const rowcl=done?'done':(freed?'freed':(info.stay?'staybar':(info.arr?'ctrlbar':'occ')));return `<div class="aroom ${rowcl}" onclick="openRoom('${r}')"><div class="n">${r}</div><div class="a-beds">${cfgObj?bedIcons(cfgObj.config,cfgObj.type,'sm'):'—'}</div><div class="a-flags">${change?'<span class="fl" title="'+t('chip_change')+'">🔄</span>':''}${mq?'<span class="fl" title="'+t('maint_chip')+'">🔧</span>':''}${reassigned?'<span class="fl" title="'+t('workload_sugg_h')+'">🔀</span>':''}</div>${done?'<span class="status-pill fatta">✓ '+t('st_fatta')+'</span>':statusPill(s,r)}</div>`;}).join('')}
     </div>
-    ${symIndex()}
     ${pianiRoomChangeBlock(myFloors)}
     ${oggiBar()}${dayNotePostit(false)}${compitiPanel()}
     <details class="bedlegend">
       <summary>${t('legend')}</summary>
       ${BEDLEGEND.map(([name,cfg])=>`<div class="legrow"><div class="lg-ic">${bedIcons(cfg,'','sm')}</div><div class="lg-name">${name}</div></div>`).join('')}
     </details>
-    ${carrelloOggi()}`;
+    ${carrelloOggi()}
+    ${symIndex()}`;
 }
 /* I MIEI COMPITI — quello che la signora vede appena entra.
    Sta in un <details> che resta aperto finche' la check list non e' chiusa: a
@@ -4536,7 +4541,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-11-28.16';
+const APP_VERSIONE='2026-11-29.1';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
