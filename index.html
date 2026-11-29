@@ -675,6 +675,20 @@ details.rec-actions.rp:not([open]) .rp-sum::after{transform:rotate(-90deg)}
 .bp-nota{display:block;font-size:12px;color:var(--muted);margin-top:2px;line-height:1.35}
 .bp-done{display:block;font-size:11.5px;color:#246b3c;font-weight:700;margin-top:2px}
 .bp-wait{display:block;font-size:11.5px;color:#8a5a18;font-weight:700;margin-top:2px}
+/* Registro delle richieste eseguite. Le righe nuove restano in evidenza
+   finche' qualcuno non preme "ho visto": e' una notifica, non un elenco. */
+.fa-lead{font-size:12.5px;color:var(--muted);margin-bottom:8px;line-height:1.4}
+.fa-list{display:flex;flex-direction:column;gap:5px}
+.fa-row{display:flex;align-items:baseline;gap:9px;padding:7px 10px;border-radius:9px;background:var(--paper);border:1px solid var(--line2)}
+.fa-row.new{background:#fdf9ef;border-color:#e8d9b6}
+.fa-ic{flex:0 0 20px;font-size:14px;text-align:center}
+.fa-txt{flex:1 1 auto;min-width:0;font-size:13px;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
+.fa-rn{font-family:var(--display);font-size:14px}
+.fa-by{flex:0 0 auto;font-size:11.5px;font-weight:700;color:#246b3c;white-space:nowrap}
+.fa-badge{display:inline-block;margin-left:8px;min-width:19px;padding:1px 6px;border-radius:999px;background:#c08c0c;color:#fff;font-size:11.5px;font-weight:700;text-align:center}
+.fa-seen{margin-top:9px;border:1px solid var(--line);background:var(--paper);border-radius:9px;padding:7px 13px;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer}
+.fa-more{font-size:12px;color:var(--muted2);padding:3px 10px}
+.tabs .n.hot{background:#c08c0c;color:#fff}
 .ra-open-list{margin-top:8px;font-size:12.5px;color:#8a5a18;background:#fdf4e7;border:1px solid #efd9b4;border-radius:9px;padding:7px 10px}
 .tk-hint{margin-left:10px;font-size:11px;font-style:italic;opacity:.72;white-space:nowrap}
 .bp-row.done{background:#f3f8f4;border-color:#cfe6d7}
@@ -1275,7 +1289,7 @@ const I18N={
   ctrl_h:'🔎 Controllo consigliato', ctrl_txt:'Ieri questa stanza era libera. Prima dell\'arrivo, dai una controllata che sia tutto a posto e verifica la disposizione dei letti.', ctrl_chip:'🔎 controlla',
   prep_beds:'🛏 Come preparare i letti', persons:'{0} persone', att_h:'⚠️ Attenzioni', att_h2:'Attenzioni', no_alert:'Nessuna segnalazione particolare.',
   dep_out:'✅ Stanza partita', dep_free_h:'🧹 Stanza liberata', inwork_since:'Pulizia iniziata da {0}', inwork_reset:'Annulla inizio pulizia', dep_free_t:'Il check-out è registrato{0}: si può entrare a fare la pulizia di partenza.', dep_free_chip:'🧹 Libera — pulizia di partenza', lbl_stay:'🛏 Ospite dentro — pulizia di fermata', lbl_arr:'🔑 Arrivo oggi — controllo', dep_free_at:' alle {0}', dep_going:'🕗 In partenza', dep_out_t:'Rifare la stanza (nessun nuovo arrivo registrato).', dep_wait_t:'Attendere il check-out prima di rifare.',
-  no_move:'Nessun movimento oggi', tab_beds:'Letti', bp_act:'Disposizione letti', bp_std_h:'🛏 Come lasciare i letti', bp_std_note:'Stanza libera stanotte: si fa il letto matrimoniale e basta, qualunque sia il tipo di stanza. Gli altri letti non si fanno.', bp_over_h:'Cambio letti chiesto dalla reception', bp_over_by:'Chiesto da {0} alle {1}', bp_guess:'Disposizione non indicata su questa prenotazione in Slope: quella qui sopra è dedotta dal tipo di stanza. Se non torna, chiedi alla reception.', bp_h:'🛏 Disposizione letti · stanze libere', bp_lead:'{0} stanze libere stanotte, di cui {1} con controordine. Senza controordine si fa il letto matrimoniale.', bp_std_tag:'standard', bp_back:'Torna allo standard', bp_send:'Manda la richiesta al piano', bp_hint:'L’avviso arriva solo sulla bacheca del piano di quella stanza, e sparisce da solo quando la stanza viene segnata pronta.', bp_nofree:'Nessuna stanza libera stanotte.', bp_ticker:'Stanza {0}: preparare {1}', bp_ticker_undo:'Stanza {0}: torna allo standard, {1}', bp_done_by:'fatto da {0} alle {1}', bp_need:'Scrivi il numero della stanza.', bp_nosuch:'La stanza {0} non è in anagrafica. Controlla il numero, o aggiungila in Backoffice → Stanze.', bp_waiting:'da fare', bp_open:'{0} richieste ancora da fare', bp_lead2:'{0} stanze libere stanotte · {1} con richiesta di cambio letti, di cui {2} ancora da fare. Senza richiesta si fa il letto matrimoniale.', tk_bed_hint:'sparisce quando segni la stanza pronta', bp_from_note:'Avviso della reception', bp_nota_note:'La reception ha scritto questa indicazione per la stanza: vale al posto della preparazione standard. Se non è chiara, chiedi al banco.', bp_note_hint:'Le righe con 📢 vengono da un avviso scritto a mano: l\'app non sa com\'è la disposizione, sa solo che l\'istruzione è arrivata. Per averla precisa in elenco, usa 🛏 Disposizione letti invece del messaggio libero.', no_move_t:'La stanza non ha arrivi né partenze in programma.',
+  no_move:'Nessun movimento oggi', tab_beds:'Letti', bp_act:'Disposizione letti', bp_std_h:'🛏 Come lasciare i letti', bp_std_note:'Stanza libera stanotte: si fa il letto matrimoniale e basta, qualunque sia il tipo di stanza. Gli altri letti non si fanno.', bp_over_h:'Cambio letti chiesto dalla reception', bp_over_by:'Chiesto da {0} alle {1}', bp_guess:'Disposizione non indicata su questa prenotazione in Slope: quella qui sopra è dedotta dal tipo di stanza. Se non torna, chiedi alla reception.', bp_h:'🛏 Disposizione letti · stanze libere', bp_lead:'{0} stanze libere stanotte, di cui {1} con controordine. Senza controordine si fa il letto matrimoniale.', bp_std_tag:'standard', bp_back:'Torna allo standard', bp_send:'Manda la richiesta al piano', bp_hint:'L’avviso arriva solo sulla bacheca del piano di quella stanza, e sparisce da solo quando la stanza viene segnata pronta.', bp_nofree:'Nessuna stanza libera stanotte.', bp_ticker:'Stanza {0}: preparare {1}', bp_ticker_undo:'Stanza {0}: torna allo standard, {1}', bp_done_by:'fatto da {0} alle {1}', bp_ticker_slope:'Stanza {0}: è arrivata una prenotazione, preparare {1}', bp_booked:'La stanza {0} ha una prenotazione: la disposizione la decide quella ({1}). La richiesta a mano vale solo sulle stanze libere.', fa_h:'Richieste eseguite', fa_lead:'Che cosa è stato fatto oggi, da chi e a che ora. Dura la giornata.', fa_by:'{0} · {1}', fa_seen:'Ho visto', fa_more:'e altre {0} prima.', fx_from_link:'confermato dal link', bp_need:'Scrivi il numero della stanza.', bp_nosuch:'La stanza {0} non è in anagrafica. Controlla il numero, o aggiungila in Backoffice → Stanze.', bp_waiting:'da fare', bp_open:'{0} richieste ancora da fare', bp_lead2:'{0} stanze libere stanotte · {1} con richiesta di cambio letti, di cui {2} ancora da fare. Senza richiesta si fa il letto matrimoniale.', tk_bed_hint:'sparisce quando segni la stanza pronta', bp_from_note:'Avviso della reception', bp_nota_note:'La reception ha scritto questa indicazione per la stanza: vale al posto della preparazione standard. Se non è chiara, chiedi al banco.', bp_note_hint:'Le righe con 📢 vengono da un avviso scritto a mano: l\'app non sa com\'è la disposizione, sa solo che l\'istruzione è arrivata. Per averla precisa in elenco, usa 🛏 Disposizione letti invece del messaggio libero.', no_move_t:'La stanza non ha arrivi né partenze in programma.',
   stay_h:'🗓 Soggiorno in corso', stay_t:'Ospite fermo più giorni · oggi è il giorno {0} di {1}. Non liberare la stanza.',
   chg_today:'🔄 Oggi <b>cambio biancheria da letto</b>', refresh_t:'Solo rinfresco: lasciare i letti fatti, cambiare asciugamani. Prossimo cambio lenzuola tra {0} giorni.', refresh_none:'Solo rinfresco: lasciare i letti fatti, cambiare asciugamani. Nessun altro cambio lenzuola per questo soggiorno.', refresh_short:'Solo rinfresco',
   bed_layout:'🛏 Disposizione letti', room_det:'ℹ️ Dettagli stanza', bal_y:'✓ balcone', bal_n:'no balcone', bid_y:'✓ bidet', bid_n:'no bidet', comunic:'comunicante',
@@ -1327,7 +1341,7 @@ const I18N={
   ctrl_h:'🔎 Check recommended', ctrl_txt:'This room was empty yesterday. Before the arrival, check that everything is in order and verify the bed layout.', ctrl_chip:'🔎 check',
   prep_beds:'🛏 How to prepare the beds', persons:'{0} people', att_h:'⚠️ Alerts', att_h2:'Alerts', no_alert:'No particular alerts.',
   dep_out:'✅ Room departed', dep_free_h:'🧹 Room vacated', inwork_since:'Cleaning started by {0}', inwork_reset:'Undo cleaning start', dep_free_t:'Check-out is registered{0}: you can go in for the departure clean.', dep_free_chip:'🧹 Vacant — departure clean', lbl_stay:'🛏 Guest in — stayover clean', lbl_arr:'🔑 Arriving today — check', dep_free_at:' at {0}', dep_going:'🕗 Departing', dep_out_t:'Make up the room (no new arrival registered).', dep_wait_t:'Wait for check-out before making up.',
-  no_move:'No movement today', tab_beds:'Beds', bp_act:'Bed layout', bp_std_h:'🛏 How to leave the beds', bp_std_note:'Room empty tonight: make up the double bed only, whatever the room type. The other beds are left unmade.', bp_over_h:'Bed change requested by reception', bp_over_by:'Asked by {0} at {1}', bp_guess:'This booking carries no bed layout from Slope: the one above is worked out from the room type. If it looks wrong, ask reception.', bp_h:'🛏 Bed layout · empty rooms', bp_lead:'{0} rooms empty tonight, {1} of them with an override. Without an override the double bed is made up.', bp_std_tag:'standard', bp_back:'Back to standard', bp_send:'Send the request to the floor', bp_hint:'The notice goes only to that room’s floor, and clears itself when the room is marked ready.', bp_nofree:'No rooms empty tonight.', bp_ticker:'Room {0}: make up {1}', bp_ticker_undo:'Room {0}: back to standard, {1}', bp_done_by:'done by {0} at {1}', bp_need:'Type the room number.', bp_nosuch:'Room {0} is not in the registry. Check the number, or add it in Backoffice → Rooms.', bp_waiting:'to do', bp_open:'{0} requests still to do', bp_lead2:'{0} rooms empty tonight · {1} with a bed change requested, {2} of them still to do. With no request the double bed is made up.', tk_bed_hint:'clears when you mark the room ready', bp_from_note:'Reception notice', bp_nota_note:'Reception wrote this instruction for the room: it replaces the standard preparation. If it isn’t clear, ask at the desk.', bp_note_hint:'Rows with 📢 come from a free-text notice: the app does not know the layout, only that the instruction was sent. To have it exact in this list, use 🛏 Bed layout instead of a plain message.', no_move_t:'The room has no scheduled arrivals or departures.',
+  no_move:'No movement today', tab_beds:'Beds', bp_act:'Bed layout', bp_std_h:'🛏 How to leave the beds', bp_std_note:'Room empty tonight: make up the double bed only, whatever the room type. The other beds are left unmade.', bp_over_h:'Bed change requested by reception', bp_over_by:'Asked by {0} at {1}', bp_guess:'This booking carries no bed layout from Slope: the one above is worked out from the room type. If it looks wrong, ask reception.', bp_h:'🛏 Bed layout · empty rooms', bp_lead:'{0} rooms empty tonight, {1} of them with an override. Without an override the double bed is made up.', bp_std_tag:'standard', bp_back:'Back to standard', bp_send:'Send the request to the floor', bp_hint:'The notice goes only to that room’s floor, and clears itself when the room is marked ready.', bp_nofree:'No rooms empty tonight.', bp_ticker:'Room {0}: make up {1}', bp_ticker_undo:'Room {0}: back to standard, {1}', bp_done_by:'done by {0} at {1}', bp_ticker_slope:'Room {0}: a booking came in, make up {1}', bp_booked:'Room {0} has a booking: the layout comes from it ({1}). A manual request only applies to empty rooms.', fa_h:'Requests completed', fa_lead:'What has been done today, by whom and when. It lasts the day.', fa_by:'{0} · {1}', fa_seen:'Seen', fa_more:'and {0} more earlier.', fx_from_link:'confirmed from the link', bp_need:'Type the room number.', bp_nosuch:'Room {0} is not in the registry. Check the number, or add it in Backoffice → Rooms.', bp_waiting:'to do', bp_open:'{0} requests still to do', bp_lead2:'{0} rooms empty tonight · {1} with a bed change requested, {2} of them still to do. With no request the double bed is made up.', tk_bed_hint:'clears when you mark the room ready', bp_from_note:'Reception notice', bp_nota_note:'Reception wrote this instruction for the room: it replaces the standard preparation. If it isn’t clear, ask at the desk.', bp_note_hint:'Rows with 📢 come from a free-text notice: the app does not know the layout, only that the instruction was sent. To have it exact in this list, use 🛏 Bed layout instead of a plain message.', no_move_t:'The room has no scheduled arrivals or departures.',
   stay_h:'🗓 Ongoing stay', stay_t:'Guest staying several days · today is day {0} of {1}. Do not free the room.',
   chg_today:'🔄 Today <b>change bed linen</b>', refresh_t:'Refresh only: leave the beds made, change towels. Next linen change in {0} days.', refresh_none:'Refresh only: leave the beds made, change towels. No further linen change for this stay.', refresh_short:'Refresh only',
   bed_layout:'🛏 Bed layout', room_det:'ℹ️ Room details', bal_y:'✓ balcony', bal_n:'no balcony', bid_y:'✓ bidet', bid_n:'no bidet', comunic:'connecting',
@@ -1379,7 +1393,7 @@ const I18N={
   ctrl_h:'🔎 Verificare recomandată', ctrl_txt:'Ieri această cameră a fost liberă. Înainte de sosire, verifică să fie totul în ordine și controlează dispunerea paturilor.', ctrl_chip:'🔎 verifică',
   prep_beds:'🛏 Cum se pregătesc paturile', persons:'{0} persoane', att_h:'⚠️ Atenționări', att_h2:'Atenționări', no_alert:'Nicio atenționare deosebită.',
   dep_out:'✅ Cameră eliberată', dep_free_h:'🧹 Cameră eliberată', inwork_since:'Curățenie începută de {0}', inwork_reset:'Anulează începerea curățeniei', dep_free_t:'Check-out-ul este înregistrat{0}: se poate intra pentru curățenia de plecare.', dep_free_chip:'🧹 Liberă — curățenie de plecare', lbl_stay:'🛏 Oaspete înăuntru — curățenie de ședere', lbl_arr:'🔑 Sosire azi — control', dep_free_at:' la {0}', dep_going:'🕗 La plecare', dep_out_t:'Reface camera (nicio sosire nouă înregistrată).', dep_wait_t:'Așteaptă check-out-ul înainte de a reface.',
-  no_move:'Niciun eveniment azi', tab_beds:'Paturi', bp_act:'Dispunerea paturilor', bp_std_h:'🛏 Cum se lasă paturile', bp_std_note:'Cameră liberă la noapte: se face doar patul matrimonial, indiferent de tipul camerei. Celelalte paturi nu se fac.', bp_over_h:'Schimbare de paturi cerută de recepție', bp_over_by:'Cerut de {0} la {1}', bp_guess:'Rezervarea nu aduce dispunerea paturilor din Slope: cea de mai sus este dedusă din tipul camerei. Dacă nu se potrivește, întreabă la recepție.', bp_h:'🛏 Dispunerea paturilor · camere libere', bp_lead:'{0} camere libere la noapte, dintre care {1} cu contraordin. Fără contraordin se face patul matrimonial.', bp_std_tag:'standard', bp_back:'Înapoi la standard', bp_send:'Trimite cererea la etaj', bp_hint:'Anunțul ajunge doar la etajul acelei camere și dispare singur când camera e marcată gata.', bp_nofree:'Nicio cameră liberă la noapte.', bp_ticker:'Camera {0}: de pregătit {1}', bp_ticker_undo:'Camera {0}: înapoi la standard, {1}', bp_done_by:'făcut de {0} la {1}', bp_need:'Scrie numărul camerei.', bp_nosuch:'Camera {0} nu este în listă. Verifică numărul sau adaug-o în Backoffice → Camere.', bp_waiting:'de făcut', bp_open:'{0} cereri încă de făcut', bp_lead2:'{0} camere libere la noapte · {1} cu schimbare de paturi cerută, dintre care {2} încă de făcut. Fără cerere se face patul matrimonial.', tk_bed_hint:'dispare când marchezi camera gata', bp_from_note:'Anunț de la recepție', bp_nota_note:'Recepția a scris această indicație pentru cameră: ține locul pregătirii standard. Dacă nu e clară, întreabă la recepție.', bp_note_hint:'Rândurile cu 📢 vin dintr-un anunț scris de mână: aplicația nu știe dispunerea, știe doar că instrucțiunea a plecat. Pentru a o avea exactă aici, folosește 🛏 Dispunerea paturilor în loc de mesajul liber.', no_move_t:'Camera nu are sosiri sau plecări programate.',
+  no_move:'Niciun eveniment azi', tab_beds:'Paturi', bp_act:'Dispunerea paturilor', bp_std_h:'🛏 Cum se lasă paturile', bp_std_note:'Cameră liberă la noapte: se face doar patul matrimonial, indiferent de tipul camerei. Celelalte paturi nu se fac.', bp_over_h:'Schimbare de paturi cerută de recepție', bp_over_by:'Cerut de {0} la {1}', bp_guess:'Rezervarea nu aduce dispunerea paturilor din Slope: cea de mai sus este dedusă din tipul camerei. Dacă nu se potrivește, întreabă la recepție.', bp_h:'🛏 Dispunerea paturilor · camere libere', bp_lead:'{0} camere libere la noapte, dintre care {1} cu contraordin. Fără contraordin se face patul matrimonial.', bp_std_tag:'standard', bp_back:'Înapoi la standard', bp_send:'Trimite cererea la etaj', bp_hint:'Anunțul ajunge doar la etajul acelei camere și dispare singur când camera e marcată gata.', bp_nofree:'Nicio cameră liberă la noapte.', bp_ticker:'Camera {0}: de pregătit {1}', bp_ticker_undo:'Camera {0}: înapoi la standard, {1}', bp_done_by:'făcut de {0} la {1}', bp_ticker_slope:'Camera {0}: a intrat o rezervare, de pregătit {1}', bp_booked:'Camera {0} are o rezervare: dispunerea o decide ea ({1}). Cererea manuală este doar pentru camerele libere.', fa_h:'Cereri rezolvate', fa_lead:'Ce s-a făcut azi, de cine și la ce oră. Ține o zi.', fa_by:'{0} · {1}', fa_seen:'Am văzut', fa_more:'și încă {0} mai devreme.', fx_from_link:'confirmat din link', bp_need:'Scrie numărul camerei.', bp_nosuch:'Camera {0} nu este în listă. Verifică numărul sau adaug-o în Backoffice → Camere.', bp_waiting:'de făcut', bp_open:'{0} cereri încă de făcut', bp_lead2:'{0} camere libere la noapte · {1} cu schimbare de paturi cerută, dintre care {2} încă de făcut. Fără cerere se face patul matrimonial.', tk_bed_hint:'dispare când marchezi camera gata', bp_from_note:'Anunț de la recepție', bp_nota_note:'Recepția a scris această indicație pentru cameră: ține locul pregătirii standard. Dacă nu e clară, întreabă la recepție.', bp_note_hint:'Rândurile cu 📢 vin dintr-un anunț scris de mână: aplicația nu știe dispunerea, știe doar că instrucțiunea a plecat. Pentru a o avea exactă aici, folosește 🛏 Dispunerea paturilor în loc de mesajul liber.', no_move_t:'Camera nu are sosiri sau plecări programate.',
   stay_h:'🗓 Sejur în curs', stay_t:'Oaspete rămas mai multe zile · azi este ziua {0} din {1}. Nu elibera camera.',
   chg_today:'🔄 Azi <b>schimbă lenjeria de pat</b>', refresh_t:'Doar împrospătare: lasă paturile făcute, schimbă prosoapele. Următoarea schimbare de lenjerie peste {0} zile.', refresh_none:'Doar împrospătare: lasă paturile făcute, schimbă prosoapele. Nicio altă schimbare de lenjerie pentru acest sejur.', refresh_short:'Doar împrospătare',
   bed_layout:'🛏 Dispunerea paturilor', room_det:'ℹ️ Detalii cameră', bal_y:'✓ balcon', bal_n:'fără balcon', bid_y:'✓ bideu', bid_n:'fără bideu', comunic:'comunicantă',
@@ -1431,7 +1445,7 @@ const I18N={
   ctrl_h:'🔎 Kontroll i rekomanduar', ctrl_txt:'Dje kjo dhomë ishte e lirë. Para mbërritjes, kontrollo që gjithçka të jetë në rregull dhe verifiko rregullimin e shtretërve.', ctrl_chip:'🔎 kontrollo',
   prep_beds:'🛏 Si të përgatiten shtretërit', persons:'{0} persona', att_h:'⚠️ Kujdese', att_h2:'Kujdese', no_alert:'Asnjë sinjalizim i veçantë.',
   dep_out:'✅ Dhoma u lirua', dep_free_h:'🧹 Dhoma u lirua', inwork_since:'Pastrimi filloi nga {0}', inwork_reset:'Anulo fillimin e pastrimit', dep_free_t:'Dalja është e regjistruar{0}: mund të hyhet për pastrimin e nisjes.', dep_free_chip:'🧹 E lirë — pastrim nisjeje', lbl_stay:'🛏 Mysafiri brenda — pastrim qëndrimi', lbl_arr:'🔑 Mbërritje sot — kontroll', dep_free_at:' në {0}', dep_going:'🕗 Në nisje', dep_out_t:'Rregullo dhomën (asnjë mbërritje e re e regjistruar).', dep_wait_t:'Prit check-out-in para se ta rregullosh.',
-  no_move:'Asnjë lëvizje sot', tab_beds:'Krevatet', bp_act:'Rregullimi i krevateve', bp_std_h:'🛏 Si të lihen krevatet', bp_std_note:'Dhoma bosh sonte: bëhet vetëm krevati dopio, cilido qoftë tipi i dhomës. Krevatet e tjera nuk bëhen.', bp_over_h:'Ndryshim krevatesh i kërkuar nga recepsioni', bp_over_by:'Kërkuar nga {0} në {1}', bp_guess:'Kjo rezervim nuk sjell rregullimin e krevateve nga Slope: ai më sipër është nxjerrë nga tipi i dhomës. Nëse nuk përputhet, pyet recepsionin.', bp_h:'🛏 Rregullimi i krevateve · dhomat bosh', bp_lead:'{0} dhoma bosh sonte, prej tyre {1} me kundërurdhër. Pa kundërurdhër bëhet krevati dopio.', bp_std_tag:'standard', bp_back:'Kthehu te standardi', bp_send:'Dërgo kërkesën në kat', bp_hint:'Njoftimi shkon vetëm në katin e asaj dhome dhe zhduket vetë kur dhoma shënohet gati.', bp_nofree:'Asnjë dhomë bosh sonte.', bp_ticker:'Dhoma {0}: të përgatitet {1}', bp_ticker_undo:'Dhoma {0}: kthim te standardi, {1}', bp_done_by:'bërë nga {0} në {1}', bp_need:'Shkruaj numrin e dhomës.', bp_nosuch:'Dhoma {0} nuk është në listë. Kontrollo numrin, ose shtoje te Backoffice → Dhomat.', bp_waiting:'për t’u bërë', bp_open:'{0} kërkesa ende për t’u bërë', bp_lead2:'{0} dhoma bosh sonte · {1} me kërkesë ndryshimi krevatesh, prej tyre {2} ende për t’u bërë. Pa kërkesë bëhet krevati dopio.', tk_bed_hint:'zhduket kur e shënon dhomën gati', bp_from_note:'Njoftim nga recepsioni', bp_nota_note:'Recepsioni shkroi këtë udhëzim për dhomën: zë vendin e përgatitjes standarde. Nëse nuk është e qartë, pyet në banak.', bp_note_hint:'Rreshtat me 📢 vijnë nga një njoftim i shkruar me dorë: aplikacioni nuk e di rregullimin, di vetëm se udhëzimi u dërgua. Për ta pasur të saktë këtu, përdor 🛏 Rregullimi i krevateve në vend të mesazhit të lirë.', no_move_t:'Dhoma nuk ka mbërritje as nisje të planifikuara.',
+  no_move:'Asnjë lëvizje sot', tab_beds:'Krevatet', bp_act:'Rregullimi i krevateve', bp_std_h:'🛏 Si të lihen krevatet', bp_std_note:'Dhoma bosh sonte: bëhet vetëm krevati dopio, cilido qoftë tipi i dhomës. Krevatet e tjera nuk bëhen.', bp_over_h:'Ndryshim krevatesh i kërkuar nga recepsioni', bp_over_by:'Kërkuar nga {0} në {1}', bp_guess:'Kjo rezervim nuk sjell rregullimin e krevateve nga Slope: ai më sipër është nxjerrë nga tipi i dhomës. Nëse nuk përputhet, pyet recepsionin.', bp_h:'🛏 Rregullimi i krevateve · dhomat bosh', bp_lead:'{0} dhoma bosh sonte, prej tyre {1} me kundërurdhër. Pa kundërurdhër bëhet krevati dopio.', bp_std_tag:'standard', bp_back:'Kthehu te standardi', bp_send:'Dërgo kërkesën në kat', bp_hint:'Njoftimi shkon vetëm në katin e asaj dhome dhe zhduket vetë kur dhoma shënohet gati.', bp_nofree:'Asnjë dhomë bosh sonte.', bp_ticker:'Dhoma {0}: të përgatitet {1}', bp_ticker_undo:'Dhoma {0}: kthim te standardi, {1}', bp_done_by:'bërë nga {0} në {1}', bp_ticker_slope:'Dhoma {0}: erdhi një rezervim, të përgatitet {1}', bp_booked:'Dhoma {0} ka një rezervim: rregullimin e vendos ai ({1}). Kërkesa me dorë vlen vetëm për dhomat bosh.', fa_h:'Kërkesa të kryera', fa_lead:'Çfarë është bërë sot, nga kush dhe në ç’orë. Zgjat një ditë.', fa_by:'{0} · {1}', fa_seen:'E pashë', fa_more:'dhe {0} të tjera më parë.', fx_from_link:'konfirmuar nga lidhja', bp_need:'Shkruaj numrin e dhomës.', bp_nosuch:'Dhoma {0} nuk është në listë. Kontrollo numrin, ose shtoje te Backoffice → Dhomat.', bp_waiting:'për t’u bërë', bp_open:'{0} kërkesa ende për t’u bërë', bp_lead2:'{0} dhoma bosh sonte · {1} me kërkesë ndryshimi krevatesh, prej tyre {2} ende për t’u bërë. Pa kërkesë bëhet krevati dopio.', tk_bed_hint:'zhduket kur e shënon dhomën gati', bp_from_note:'Njoftim nga recepsioni', bp_nota_note:'Recepsioni shkroi këtë udhëzim për dhomën: zë vendin e përgatitjes standarde. Nëse nuk është e qartë, pyet në banak.', bp_note_hint:'Rreshtat me 📢 vijnë nga një njoftim i shkruar me dorë: aplikacioni nuk e di rregullimin, di vetëm se udhëzimi u dërgua. Për ta pasur të saktë këtu, përdor 🛏 Rregullimi i krevateve në vend të mesazhit të lirë.', no_move_t:'Dhoma nuk ka mbërritje as nisje të planifikuara.',
   stay_h:'🗓 Qëndrim në vazhdim', stay_t:'Mysafiri qëndron disa ditë · sot është dita {0} nga {1}. Mos e liro dhomën.',
   chg_today:'🔄 Sot <b>ndërro lino e shtratit</b>', refresh_t:'Vetëm freskim: lëri shtretërit të bërë, ndërro peshqirët. Ndërrimi tjetër i lino pas {0} ditësh.', refresh_none:'Vetëm freskim: lëri shtretërit të bërë, ndërro peshqirët. Asnjë ndërrim tjetër lino për këtë qëndrim.', refresh_short:'Vetëm freskim',
   bed_layout:'🛏 Rregullimi i shtretërve', room_det:'ℹ️ Detajet e dhomës', bal_y:'✓ ballkon', bal_n:'pa ballkon', bid_y:'✓ bide', bid_n:'pa bide', comunic:'komunikuese',
@@ -2044,6 +2058,7 @@ function initFirebase(){ try{ if(!firebaseApp())return false; fdb=firebase.datab
   fdb.ref('planningdone').on('value',snap=>{ const v=snap.val()||{}; PLANNING_DONE={saslong:v.saslong||{},hartmann:v.hartmann||{},acadia:v.acadia||{}}; if(SESSION.role)renderModule(); });
   // "Stanza pronta": lo scrive chi è ai piani, lo deve vedere la reception.
   fdb.ref('roomstatus').on('value',snap=>{ ROOMSTATUS=roomStatusPulisci(snap.val()||{}); LS.set('abo_roomstatus',ROOMSTATUS); if(SESSION.role)renderModule(); });
+  fdb.ref('eseguiti').on('value',snap=>{ const v=snap.val(); ESEGUITI=Array.isArray(v)?v:[]; LS.set('abo_eseguiti',ESEGUITI); if(SESSION.role)renderModule(); });
   fdb.ref('bedplan').on('value',snap=>{ const v=snap.val(); BEDPLAN=v&&typeof v==='object'?Object.assign({saslong:{},hartmann:{},acadia:{}},v):{saslong:{},hartmann:{},acadia:{}}; LS.set('abo_bedplan',BEDPLAN); if(SESSION.role)renderModule(); });
   // Uscite battute in reception: devono arrivare ai piani in pochi secondi.
   // Oggetti smarriti: le foto stanno qui, non in un gruppo WhatsApp.
@@ -2094,6 +2109,32 @@ function maintRemove(prop,rn){ if(MAINT[prop])delete MAINT[prop][rn]; if(fdb){tr
 function fixLink(prop,rn){ return location.origin+location.pathname+'?fix='+encodeURIComponent(prop+'|'+rn); }
 
 /* =========================================================
+   REGISTRO DI CIO' CHE E' STATO FATTO
+   Finora, quando una richiesta veniva eseguita, spariva e basta: la reception
+   vedeva solo l'assenza dell'avviso, e non poteva distinguere "fatto" da "non
+   e' mai arrivato a nessuno". Qui resta scritto che cosa, da chi e a che ora.
+   Non e' uno storico: dura la giornata, come il resto del lavoro.
+   ========================================================= */
+let ESEGUITI=LS.get('abo_eseguiti',null)||[];
+const saveEseguiti=()=>{
+  if(ESEGUITI.length>80) ESEGUITI=ESEGUITI.slice(0,80);
+  LS.set('abo_eseguiti',ESEGUITI);
+  if(fdb){try{fdb.ref('eseguiti').set(ESEGUITI);}catch(e){}}
+};
+function logFatto(prop,kind,rn,testo,chi){
+  ESEGUITI.unshift({id:newTid(),prop,kind,rn:rn||'',text:String(testo||''),
+    by:chi||'',at:nowHM(),giorno:scatolaOggi(),seen:false});
+  saveEseguiti();
+}
+function eseguitiOggi(prop){ return ESEGUITI.filter(e=>e.giorno===scatolaOggi()&&(e.prop===prop||e.prop==='*')); }
+function eseguitiNuovi(prop){ return eseguitiOggi(prop).filter(e=>!e.seen).length; }
+function eseguitiVisti(){
+  let tocco=false; ESEGUITI.forEach(e=>{ if(!e.seen){ e.seen=true; tocco=true; } });
+  if(tocco) saveEseguiti();
+  renderModule();
+}
+
+/* =========================================================
    AZZERAMENTO DI FINE/INIZIO STAGIONE
    Le prove lasciano in giro stanze segnate pronte, guasti, oggetti smarriti,
    avvisi LIVE. A stagione aperta sono bugie: qualcuno sale a controllare un
@@ -2105,7 +2146,7 @@ function fixLink(prop,rn){ return location.origin+location.pathname+'?fix='+enco
 // Nodi del database che contengono lavoro di giornata.
 const RESET_FB=['console/ticker','console/slopedata','console/dailyplan',
   'roomstatus','planningdone','cleanstart','roomoverride','maint','uscite',
-  'smarriti','smarritifoto','staffloc','bedplan',
+  'smarriti','smarritifoto','staffloc','bedplan','eseguiti',
   // Residui di ottobre: nodi di un vecchio percorso dati che nessuna parte
   // dell'app legge piu'. Uno di questi ('strutture') contiene prenotazioni con
   // i nomi degli ospiti in chiaro, quindi va via comunque.
@@ -2115,7 +2156,7 @@ const RESET_FB=['console/ticker','console/slopedata','console/dailyplan',
 // valore solo se arriva qualcosa, e un nodo cancellato non arriva.
 const RESET_LS=['abo_ticker','abo_slopedata','abo_sloperes','abo_sloperesat',
   'abo_dailyplan','abo_dailytask','abo_roomstatus','abo_planningdone',
-  'abo_roomoverride','abo_smarriti','abo_uscite','abo_cleanlog','abo_repairlog','abo_bedplan'];
+  'abo_roomoverride','abo_smarriti','abo_uscite','abo_cleanlog','abo_repairlog','abo_bedplan','abo_eseguiti'];
 function azzeraLocale(){ RESET_LS.forEach(k=>{ try{ localStorage.removeItem(k); }catch(e){} }); }
 async function azzeraStagione(){
   if(!confirm(t('rs_conf1'))) return;
@@ -2249,7 +2290,17 @@ function tickerVisibile(e,prop){
 function tickerFor(prop){ return TICKER.filter(e=>!e.read && TK_ALLOWED.indexOf(e.type)>=0 && (e.prop===prop||e.prop==='*')
   && !(e.type==='maint' && e.rn && !guastoAperto(e.prop==='*'?prop:e.prop,e.rn))
   && tickerVisibile(e,prop)); }
-function tickerAck(id){ const e=TICKER.find(x=>String(x.id)===String(id)); if(e)e.read=true; saveTicker(); renderModule(); }
+function tickerAck(id){
+  const e=TICKER.find(x=>String(x.id)===String(id));
+  if(e){
+    e.read=true;
+    // Chi ha premuto e che cosa: alla reception serve sapere che e' stato
+    // fatto, non solo vedere l'avviso sparire.
+    try{ logFatto(e.prop||SESSION.prop,'ticker',e.rn||'',
+      (e.text!=null?e.text:t(e.key,...(e.params||[]))),SESSION.name||''); }catch(err){}
+  }
+  saveTicker(); renderModule();
+}
 function renderTicker(){
   const list=tickerFor(SESSION.prop);
   if(!list.length){
@@ -2422,7 +2473,7 @@ function viewReception(){
   const d=DEMO[SESSION.prop]||{arrivi:[],partenze:[]};
   const arrDay=dayArrivi(SESSION.prop,RECDAY), depDay=dayPartenze(SESSION.prop,RECDAY);
   const tabs=renderTicker()+`<div class="tabs">
-    <button class="tab ${RECTAB==='camere'?'on':''}" onclick="setRecTab('camere')">${t('tab_dash')}</button>
+    <button class="tab ${RECTAB==='camere'?'on':''}" onclick="setRecTab('camere')">${t('tab_dash')}${eseguitiNuovi(SESSION.prop)?`<span class="n hot">${eseguitiNuovi(SESSION.prop)}</span>`:''}</button>
     <button class="tab ${RECTAB==='arrivi'?'on':''}" onclick="setRecTab('arrivi')">${t('tab_arr')}<span class="n">${arrDay.length}</span></button>
     <button class="tab ${RECTAB==='partenze'?'on':''}" onclick="setRecTab('partenze')">${t('tab_dep')}<span class="n">${depDay.length}</span></button>
     <button class="tab ${RECTAB==='chiavi'?'on':''}" onclick="setRecTab('chiavi')">${t('tab_keys')}</button>
@@ -2444,7 +2495,7 @@ function viewReception(){
     // "Pareggia il lavoro di oggi" non si mostra piu' alla reception: il
     // confronto fra i carichi delle collaboratrici resta nel Backoffice
     // Direzione, dove entra solo chi ha quel PIN.
-    inner=`${oggiBar()}${dailyTaskBanner()}${dayNotePostit(true)}${compitiPanel()}${smarritiPanel()}${staffLocPanel()}${planningAlertPanel()}<h2 class="sec">${t('rooms_h')}</h2>
+    inner=`${oggiBar()}${dailyTaskBanner()}${dayNotePostit(true)}${compitiPanel()}${smarritiPanel()}${staffLocPanel()}${fattoPanel()}${planningAlertPanel()}<h2 class="sec">${t('rooms_h')}</h2>
       <div class="rooms-grid">${rns.map(r=>{const s=roomStatus(r);const x=roomState(s,r);const mq=MAINT[SESSION.prop]&&MAINT[SESSION.prop][r];const dog=hasDog(d.arrivi.find(a=>a.rn===r));const bal=balconyAlert(SESSION.prop,d.arrivi.find(a=>a.rn===r));const flags=`${mq?'<span title="manutenzione">🔧</span>':''}${dog?'<span title="cane">🐕</span>':''}${bal?'<span title="balcone richiesto">🪟</span>':''}`;
         return `<div class="rcell ${x.cl} ${mq||bal?'has-maint':''}">${flags?`<span class="rc-flags">${flags}</span>`:''}<div class="n">${r}</div><div class="s">${x.lab}</div>${s.at?`<div class="rc-at">${s.by||''} ${s.at}</div>`:''}</div>`;}).join('')}</div>
       ${recPanel('azioni',t('rec_actions'),`
@@ -2766,6 +2817,30 @@ function panelToggle(id,el){ PANEL_OPEN[id]=!!el.open; LS.set('abo_panelopen',PA
 function recPanel(id,title,body,note){
   const open=PANEL_OPEN[id]!==false;   // aperti salvo scelta contraria
   return `<details class="rec-actions rp" id="rp-${id}" ${open?'open':''} ontoggle="panelToggle('${id}',this)"><summary class="rp-sum">${title}${note?`<span class="rp-note">${note}</span>`:''}</summary><div class="rp-body">${body}</div></details>`;
+}
+/* Pannello della reception: le richieste eseguite, chi le ha fatte, a che ora.
+   Le nuove restano marcate finche' non si preme "visto": se sparissero da sole
+   al primo aggiornamento di pagina, chi era al telefono se le perderebbe. */
+function fattoPanel(){
+  const prop=SESSION.prop, lista=eseguitiOggi(prop);
+  if(!lista.length) return '';
+  const nuovi=lista.filter(e=>!e.seen).length;
+  const ICO={ticker:'📢',maint:'🔧',letti:'🛏'};
+  // Il numero di stanza sta gia' in testa alla riga: se il testo dell'avviso
+  // comincia con lo stesso numero, si leggerebbe "205 205 portare un cuscino".
+  const senzaRn=(txt,rn)=>{ const s=String(txt||'').trim();
+    return rn? s.replace(new RegExp('^(?:stanza|camera|zimmer|room|dhoma)?\\s*'+rn+'\\s*[:.\\-–]?\\s*','i'),'') : s; };
+  const corpo=lista.slice(0,12).map(e=>
+    `<div class="fa-row${e.seen?'':' new'}">
+      <span class="fa-ic">${ICO[e.kind]||'✓'}</span>
+      <span class="fa-txt">${e.rn?`<b class="fa-rn">${e.rn}</b> `:''}${senzaRn(e.text,e.rn).replace(/</g,'&lt;')}</span>
+      <span class="fa-by">${e.by?t('fa_by',e.by,e.at):e.at}</span>
+    </div>`).join('')
+    + (lista.length>12?`<div class="fa-more">${t('fa_more',lista.length-12)}</div>`:'');
+  const azione=nuovi?`<button class="fa-seen" onclick="eseguitiVisti()">${t('fa_seen')}</button>`:'';
+  return recPanel('fatto',
+    `✅ ${t('fa_h')}${nuovi?`<span class="fa-badge">${nuovi}</span>`:''}`,
+    `<div class="fa-lead">${t('fa_lead')}</div><div class="fa-list">${corpo}</div>${azione}`);
 }
 function planningAlertPanel(){
   const all=planningViolations(SESSION.prop); if(!all.length) return '';
@@ -3092,6 +3167,10 @@ function bedPlanSave(){
   const cfg=((document.getElementById('bpCfg')||{}).value||'').trim();
   if(!rn||!cfg){ alert(t('bp_need')); return; }
   if(!getRoom(SESSION.prop,rn)){ alert(t('bp_nosuch',rn)); return; }
+  // Stanza gia' prenotata: la disposizione la decide la prenotazione, non il
+  // banco. Dirlo adesso evita una richiesta che verrebbe ritirata da sola.
+  const pren=prenotazioneDi(SESSION.prop,rn);
+  if(pren){ alert(t('bp_booked',rn,bedName(pren.config,pren.type))); return; }
   if(cfg===PREP_STD){ bedPlanClear(rn); if(el)el.value=''; return; }
   bedPlanSet(SESSION.prop,rn,{cfg,by:SESSION.name||'Reception',at:nowHM(),giorno:scatolaOggi()});
   bedTickerSet(SESSION.prop,rn,cfg);
@@ -3124,11 +3203,43 @@ function bedPlanDone(prop,rn,fatto,chi){
   if(fatto){
     bedPlanSet(prop,rn,Object.assign({},r,{done:true,doneBy:chi||'',doneAt:nowHM()}));
     bedTickerVia(prop,rn);
+    try{ logFatto(prop,'letti',rn,bedName(r.cfg,''),chi||''); }catch(e){}
   } else {
     const n=Object.assign({},r); delete n.done; delete n.doneBy; delete n.doneAt;
     bedPlanSet(prop,rn,n);
     bedTickerSet(prop,rn,r.cfg);     // annullato il "pronta": l'avviso torna
   }
+}
+/* LA PRENOTAZIONE COMANDA SULLA RICHIESTA DELLA RECEPTION
+   Una richiesta di cambio letti si da' su una stanza che stanotte resta vuota.
+   Se poi da Slope arriva una prenotazione per quella stanza, quella e' la
+   verita': dice quante persone dormono e come. La richiesta fatta a mano
+   prima non vale piu' e va ritirata, altrimenti sul telefono convivono due
+   istruzioni opposte e vince quella che si legge per ultima.
+   Se la prenotazione chiede la stessa disposizione gia' richiesta, la
+   richiesta si chiude in silenzio: non c'e' niente da rifare. */
+const bedKey=(cfg,type)=>{ const b=parseBeds(cfg,type); return b.matr+'-'+b.sing+'-'+b.cast; };
+function prenotazioneDi(prop,rn){
+  const d=DEMO[prop]||{};
+  return (d.arrivi||[]).find(a=>a.rn===rn) || (d.soggiorno||[]).find(x=>x.rn===rn) || null;
+}
+function bedPlanRiconcilia(prop){
+  const reg=BEDPLAN[prop]||{};
+  Object.keys(reg).forEach(rn=>{
+    const r=bedRecGet(prop,rn); if(!r||!r.cfg) return;
+    const b=prenotazioneDi(prop,rn); if(!b) return;        // ancora libera: la richiesta resta
+    const stessa=bedKey(r.cfg,'')===bedKey(b.config,b.type);
+    bedPlanSet(prop,rn,null);
+    bedTickerVia(prop,rn);
+    if(stessa) return;                                     // niente da rifare, niente da dire
+    // La disposizione cambia rispetto a quanto chiesto: va detto, e la stanza
+    // torna da fare.
+    TICKER.unshift({id:newTid(),prop,type:'letti',rn,
+      text:t('bp_ticker_slope',rn,bedName(b.config,b.type)),t:nowHM(),read:false});
+    saveTicker();
+    const st=(ROOMSTATUS[prop]||{})[rn];
+    if(st&&st.state==='ready') roomStatusSet(prop,rn,{state:'todo',by:'',at:nowHM(),giorno:scatolaOggi()});
+  });
 }
 // Pannello azioni della reception: numero di stanza + disposizione.
 function bedPlanPanel(){
@@ -3184,7 +3295,12 @@ function reportFault(){ const rn=(document.getElementById('rfRoom').value||'').t
   repairOpen(SESSION.prop,rn,testo,'reception',false,cat);
   pushTickerText(SESSION.prop,'maint',t('th_room')+' '+rn+(testo?': '+testo:''),rn);
   waMaint(t('maint_body')+' '+t('th_room')+' '+rn+': '+testo+'\n\n'+t('fix_prompt')+'\n'+fixLink(SESSION.prop,rn)); renderModule(); }
-function maintSolved(rn){ repairClose(SESSION.prop,rn); maintRemove(SESSION.prop,rn); renderModule(); openRoom(rn); }
+function maintSolved(rn){
+  const m=(MAINT[SESSION.prop]||{})[rn]||{};
+  repairClose(SESSION.prop,rn); maintRemove(SESSION.prop,rn);
+  try{ logFatto(SESSION.prop,'maint',rn,m.text||'',SESSION.name||''); }catch(e){}
+  renderModule(); openRoom(rn);
+}
 function next2am(){ const e=new Date(); e.setHours(2,0,0,0); if(e.getTime()<=Date.now()) e.setDate(e.getDate()+1); return e.getTime(); }
 function checkDayNoteExpiry(prop){ const st=SETTINGS[prop]; if(st&&st.dayNoteExp&&Date.now()>st.dayNoteExp){ st.dayNote=''; st.dayNoteExp=null; saveSettings(); } }
 function saveDayNote(){ const el=document.getElementById('dayNoteInp'); const st=(SETTINGS[SESSION.prop]=SETTINGS[SESSION.prop]||{}); st.dayNote=(el&&el.value||''); st.dayNoteExp=st.dayNote.trim()?next2am():null; saveSettings(); renderModule(); }
@@ -4762,7 +4878,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-11-29.7';
+const APP_VERSIONE='2026-11-29.8';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
@@ -4941,6 +5057,8 @@ function scatolaApplicaDati(dati,fonte){
     try{ saveSlopeRes(); }catch(e){}
     applySlopeData();
     scatolaArricchisci();
+    // Arrivata una prenotazione, comanda lei: vedi bedPlanRiconcilia.
+    try{ Object.keys(SCATOLA.prop).forEach(pr=>bedPlanRiconcilia(pr)); }catch(e){}
     SCATOLA.stato='ok';
     // L'ora che conta e' quando il file e' stato generato dalla Scatola,
     // non quando la pagina lo ha scaricato: un file fermo da un'ora resta
@@ -5885,7 +6003,15 @@ function handleFixLink(){
 }
 function fixConfirm(){
   if(!FIX_CTX) return; const {prop,rn}=FIX_CTX;
+  const m=(MAINT[prop]||{})[rn]||{};
   repairClose(prop,rn); maintRemove(prop,rn);
+  // Chi apre il link non ha fatto l'accesso, quindi un nome non c'e'. Se in
+  // anagrafica il manutentore e' uno solo si scrive il suo, altrimenti si dice
+  // da dove e' arrivata la conferma invece di inventarsi una persona.
+  try{
+    const soli=(MANUT[prop]||[]).filter(x=>x&&x.name);
+    logFatto(prop,'maint',rn,m.text||'', soli.length===1?soli[0].name:t('fx_from_link'));
+  }catch(e){}
   // Niente avviso "riparazione fatta" sulla LIVE: chiudendo il guasto
   // l'avviso di partenza sparisce da solo su tutti i telefoni, e aggiungerne
   // un secondo riempirebbe la bacheca di cose gia' risolte.
