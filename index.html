@@ -1590,6 +1590,23 @@ function bedRecGet(prop,rn){
   const o=(BEDPLAN[prop]||{})[rn];
   return (o&&o.giorno===scatolaOggi())?o:null;
 }
+/* Cambi letti dati dalla lista arrivi: archivio SEPARATO (console/bedarr).
+   Nel registro dei controordini (console/bedplan) i telefoni con una
+   versione vecchia li cancellavano appena vedevano la prenotazione, e il
+   piano si ritrovava letti diversi a ogni ricarica. Qui nessuna regola
+   automatica li tocca: comanda il cambio manuale, per tutta la giornata,
+   finche' la reception non preme "Torna a Slope". */
+let BEDARR=LS.get('abo_bedarr',null)||{saslong:{},hartmann:{},acadia:{}};
+function bedArrSet(prop,rn,obj){
+  (BEDARR[prop]=BEDARR[prop]||{})[rn]=obj;
+  if(!obj) delete BEDARR[prop][rn];
+  LS.set('abo_bedarr',BEDARR);
+  if(fdb){try{ obj?fdb.ref('console/bedarr/'+prop+'/'+rn).set(obj):fdb.ref('console/bedarr/'+prop+'/'+rn).remove(); }catch(e){}}
+}
+function bedArrGet(prop,rn){
+  const o=(BEDARR[prop]||{})[rn];
+  return (o&&o.cfg&&o.giorno===scatolaOggi())?o:null;
+}
 function bedPlanGet(prop,rn){ const o=bedRecGet(prop,rn); return (o&&o.cfg)?o:null; }
 function bedPlanCfg(prop,rn){ const o=bedPlanGet(prop,rn); return o?o.cfg:prepStd(prop,rn); }
 const KEYPROG={saslong:{},hartmann:{},acadia:{}}; // id gruppo/stanza -> true se chiavi programmate
@@ -2114,6 +2131,7 @@ function initFirebase(){ try{ if(!firebaseApp())return false; fdb=firebase.datab
   // "Stanza pronta": lo scrive chi è ai piani, lo deve vedere la reception.
   fdb.ref('roomstatus').on('value',snap=>{ ROOMSTATUS=roomStatusPulisci(snap.val()||{}); LS.set('abo_roomstatus',ROOMSTATUS); if(SESSION.role)renderModule(); });
   fdb.ref('console/eseguiti').on('value',snap=>{ const v=snap.val(); ESEGUITI=Array.isArray(v)?v:[]; LS.set('abo_eseguiti',ESEGUITI); if(SESSION.role)renderModule(); });
+  fdb.ref('console/bedarr').on('value',snap=>{ const v=snap.val(); BEDARR=v&&typeof v==='object'?Object.assign({saslong:{},hartmann:{},acadia:{}},v):{saslong:{},hartmann:{},acadia:{}}; LS.set('abo_bedarr',BEDARR); if(SESSION.role)renderModule(); });
   fdb.ref('console/bedplan').on('value',snap=>{ const v=snap.val(); BEDPLAN=v&&typeof v==='object'?Object.assign({saslong:{},hartmann:{},acadia:{}},v):{saslong:{},hartmann:{},acadia:{}}; LS.set('abo_bedplan',BEDPLAN); if(SESSION.role)renderModule(); });
   // Uscite battute in reception: devono arrivare ai piani in pochi secondi.
   // Oggetti smarriti: le foto stanno qui, non in un gruppo WhatsApp.
@@ -2202,7 +2220,7 @@ function eseguitiVisti(){
 // Nodi del database che contengono lavoro di giornata.
 const RESET_FB=['console/ticker','console/slopedata','console/dailyplan',
   'roomstatus','planningdone','cleanstart','roomoverride','maint','uscite',
-  'smarriti','smarritifoto','staffloc','console/bedplan','console/eseguiti','bedplan','eseguiti','planning',
+  'smarriti','smarritifoto','staffloc','console/bedplan','console/bedarr','console/eseguiti','bedplan','eseguiti','planning',
   // Residui di ottobre: nodi di un vecchio percorso dati che nessuna parte
   // dell'app legge piu'. Uno di questi ('strutture') contiene prenotazioni con
   // i nomi degli ospiti in chiaro, quindi va via comunque.
@@ -2212,7 +2230,7 @@ const RESET_FB=['console/ticker','console/slopedata','console/dailyplan',
 // valore solo se arriva qualcosa, e un nodo cancellato non arriva.
 const RESET_LS=['abo_ticker','abo_slopedata','abo_sloperes','abo_sloperesat',
   'abo_dailyplan','abo_dailytask','abo_roomstatus','abo_planningdone',
-  'abo_roomoverride','abo_smarriti','abo_uscite','abo_cleanlog','abo_repairlog','abo_bedplan','abo_eseguiti'];
+  'abo_roomoverride','abo_smarriti','abo_uscite','abo_cleanlog','abo_repairlog','abo_bedplan','abo_bedarr','abo_eseguiti'];
 /* AZZERAMENTO DI APERTURA STAGIONE
    1 dicembre 2026: la struttura parte da zero. Tutto quello che c'e' nel
    database e' frutto delle prove — stanze in rifacimento, guasti aperti,
@@ -3312,17 +3330,27 @@ function chiCopre(prop,rn){
   const piano=pianoDiStanza(prop,rn); if(!piano) return [];
   return COLLAB.filter(c=>c.role==='piani'&&c.prop===prop&&!isOffToday(c)&&staffFloors(c).some(m=>stessoPiano(m,piano))).map(c=>c.name);
 }
+function bedArrClear(rn){
+  bedArrSet(SESSION.prop,rn,null); bedTickerVia(SESSION.prop,rn); renderModule();
+}
+function bedArrDone(prop,rn,fatto,chi){
+  const r=bedArrGet(prop,rn); if(!r) return;
+  if(fatto){
+    bedArrSet(prop,rn,Object.assign({},r,{done:true,doneBy:chi||'',doneAt:nowHM()}));
+    bedTickerVia(prop,rn);
+    try{ logFatto(prop,'letti',rn,bedName(r.cfg,''),chi||''); }catch(e){}
+  } else {
+    const n=Object.assign({},r); delete n.done; delete n.doneBy; delete n.doneAt;
+    bedArrSet(prop,rn,n); bedTickerSet(prop,rn,r.cfg);
+  }
+}
 function bedArrApri(rn){ BA_EDIT=(BA_EDIT===rn)?'':rn; renderModule(); }
 function bedArrSave(rn){
   const prop=SESSION.prop;
   const cfg=((document.getElementById('baCfg_'+rn)||{}).value||'').trim(); if(!cfg) return;
   const b=prenotazioneDi(prop,rn); if(!b) return;
-  const base=bedKey(b.config,b.type);
-  if(bedKey(cfg,'')===base){
-    if(bedPlanGet(prop,rn)) { BA_EDIT=''; bedPlanClear(rn); } else alert(t('ba_same'));
-    return;
-  }
-  bedPlanSet(prop,rn,{cfg,arr:true,base,slope:bedName(b.config,b.type),by:SESSION.name||'Reception',at:nowHM(),giorno:scatolaOggi()});
+  if(bedKey(cfg,'')===bedKey(b.config,b.type) && !bedArrGet(prop,rn)){ alert(t('ba_same')); return; }
+  bedArrSet(prop,rn,{cfg,slope:bedName(b.config,b.type),by:SESSION.name||'Reception',at:nowHM(),giorno:scatolaOggi()});
   bedTickerSet(prop,rn,cfg);
   const st=roomStatus(rn); if(st&&st.state==='ready') roomStatusSet(prop,rn,{state:'todo',by:SESSION.name||'',at:nowHM(),giorno:scatolaOggi()});
   BA_EDIT='';
@@ -3332,7 +3360,7 @@ function bedArrSave(rn){
    cambiata dalla reception, con il bottone per cambiarla. */
 function bedArrLine(a){
   const prop=SESSION.prop, rn=a.rn, oggi=RECDAY===0;
-  const r=oggi?bedRecGet(prop,rn):null, ov=(r&&r.cfg&&r.arr)?r:null;
+  const ov=oggi?bedArrGet(prop,rn):null;
   const cfg=ov?ov.cfg:a.config;
   let h=`<div style="margin:7px 0 2px">${bedIcons(cfg,ov?'':a.type,'sm')} <span style="font-size:12px;color:var(--muted);font-weight:600">`+
     (ov?`<b style="color:var(--acc)">🔀 ${bedName(ov.cfg,'')}</b>`:(a.config?bedName(a.config,a.type):XXX('Disposizione letti non indicata su questa prenotazione in Slope')+' '+bedName(a.config,a.type)))+`</span></div>`;
@@ -3347,7 +3375,7 @@ function bedArrLine(a){
       `<button class="bp-go" onclick="bedArrSave('${rn}')">${t('ba_send')}</button><button class="bp-undo" onclick="bedArrApri('${rn}')">${t('ba_cancel')}</button></div>`;
   } else {
     h+=`<div class="ba-acts"><button class="ba-btn" onclick="bedArrApri('${rn}')">${t('ba_btn')}</button>`+
-      (ov?`<button class="bp-undo" onclick="bedPlanClear('${rn}')">${t('ba_back')}</button>`:'')+`</div>`;
+      (ov?`<button class="bp-undo" onclick="bedArrClear('${rn}')">${t('ba_back')}</button>`:'')+`</div>`;
   }
   return h;
 }
@@ -3400,6 +3428,7 @@ function slopeLettiControlla(prop){
         return {key:k,nome,giorno:oggi,t:Date.now()};
       },(err,fatto)=>{
         if(err||!fatto||!prima) return;                           // solo riferimento
+        if(bedArrGet(prop,rn)) return;                            // comanda il cambio manuale
         bedTickerVia(prop,rn);
         TICKER.unshift({id:newTid(),prop,type:'letti',rn,
           text:t('bp_ticker_slopechg',rn,nome,prima.nome||'—'),t:nowHM(),read:false});
@@ -3443,11 +3472,10 @@ function bedPlanRiconcilia(prop){
     const r=bedRecGet(prop,rn); if(!r||!r.cfg) return;
     const b=prenotazioneDi(prop,rn);
     if(r.arr){
-      // Cambio dato dalla lista arrivi: vale finche' Slope dice ancora quello
-      // che diceva in quel momento. Se Slope cambia disposizione o la
-      // prenotazione sparisce, comanda di nuovo Slope.
-      if(b && bedKey(b.config,b.type)===r.base) return;
-      bedPlanSet(prop,rn,null); bedTickerVia(prop,rn); return;
+      // Record della prima versione, salvato nel registro sbagliato: si
+      // sposta nell'archivio dei cambi da lista arrivi, senza avvisi.
+      if(!bedArrGet(prop,rn)) bedArrSet(prop,rn,r);
+      bedPlanSet(prop,rn,null); return;
     }
     if(!b) return;                                         // ancora libera: la richiesta resta
     const stessa=bedKey(r.cfg,'')===bedKey(b.config,b.type);
@@ -3632,7 +3660,7 @@ function viewPiani(){
     <button class="go-btn" id="roomGo" disabled onclick="openRoom(ROOMBUF)">${t('open_room')}</button>`:''}
     <div class="assigned">
       <h4>${t('your_rooms')}${myFloors.length?` · ${myFloors.join(', ')}`:''}</h4>
-      ${assigned.map(r=>{const s=roomStatus(r);const info=roomInfo(r);const cfgObj=info.arr||info.stay;const change=info.stay&&isChangeDay(info.stay.dayOfStay,info.stay.nights);const done=s.state==='ready';const freed=info.dep&&info.dep.checkout;const mq=MAINT[SESSION.prop]&&MAINT[SESSION.prop][r];const reassigned=myOv[r]===SESSION.name;const rowcl=done?'done':(freed?'freed':(info.stay?'staybar':(info.arr?'ctrlbar':'occ')));return `<div class="aroom ${rowcl}" onclick="openRoom('${r}')"><div class="n">${r}</div><div class="a-beds">${(function(){const ov=info.arr?bedRecGet(SESSION.prop,r):null;if(ov&&ov.cfg&&ov.arr)return bedIcons(ov.cfg,'','sm');return cfgObj?bedIcons(cfgObj.config,cfgObj.type,'sm'):'—';})()}</div><div class="a-flags">${change?'<span class="fl" title="'+t('chip_change')+'">🔄</span>':''}${mq?'<span class="fl" title="'+t('maint_chip')+'">🔧</span>':''}${reassigned?'<span class="fl" title="'+t('workload_sugg_h')+'">🔀</span>':''}</div>${done?'<span class="status-pill fatta">✓ '+t('st_fatta')+'</span>':statusPill(s,r)}</div>`;}).join('')}
+      ${assigned.map(r=>{const s=roomStatus(r);const info=roomInfo(r);const cfgObj=info.arr||info.stay;const change=info.stay&&isChangeDay(info.stay.dayOfStay,info.stay.nights);const done=s.state==='ready';const freed=info.dep&&info.dep.checkout;const mq=MAINT[SESSION.prop]&&MAINT[SESSION.prop][r];const reassigned=myOv[r]===SESSION.name;const rowcl=done?'done':(freed?'freed':(info.stay?'staybar':(info.arr?'ctrlbar':'occ')));return `<div class="aroom ${rowcl}" onclick="openRoom('${r}')"><div class="n">${r}</div><div class="a-beds">${(function(){const ov=info.arr?bedArrGet(SESSION.prop,r):null;if(ov)return bedIcons(ov.cfg,'','sm');return cfgObj?bedIcons(cfgObj.config,cfgObj.type,'sm'):'—';})()}</div><div class="a-flags">${change?'<span class="fl" title="'+t('chip_change')+'">🔄</span>':''}${mq?'<span class="fl" title="'+t('maint_chip')+'">🔧</span>':''}${reassigned?'<span class="fl" title="'+t('workload_sugg_h')+'">🔀</span>':''}</div>${done?'<span class="status-pill fatta">✓ '+t('st_fatta')+'</span>':statusPill(s,r)}</div>`;}).join('')}
     </div>
     ${pianiRoomChangeBlock(myFloors)}
     ${oggiBar()}${dayNotePostit(false)}${compitiPanel()}
@@ -3763,8 +3791,8 @@ function openRoom(rn){
     todo+=`<div class="todo-block libera"><h4>${t('dep_free_h')}</h4><div class="todo-line"><b>${t('dep_free_t',oraDa(dep.outAt)?t('dep_free_at',oraDa(dep.outAt)):'')}</b></div></div>`;
   }
   if(arr){
-    const bov=bedRecGet(SESSION.prop,rn);
-    if(bov&&bov.cfg&&bov.arr){
+    const bov=bedArrGet(SESSION.prop,rn);
+    if(bov){
       todo+=`<div class="todo-block bp-over"><h4>🔀 ${t('ba_card')}</h4><div style="margin:2px 0 10px">${bedIcons(bov.cfg,'','big')}</div><div class="todo-line"><b>${bedName(bov.cfg,'')}</b></div><div class="bp-note">${t('ba_note',bov.by||'Reception',bov.at||'',bov.slope||'—')}</div>${bov.done?`<div class="bp-fatto">✓ ${t('bp_done_by',bov.doneBy||'',bov.doneAt||'')}</div>`:''}</div>`;
     } else {
       todo+=`<div class="todo-block"><h4>${t('prep_beds')}</h4><div style="margin:2px 0 10px">${bedIcons(arr.config,arr.type,'big')}</div><div class="todo-line"><b>${bedName(arr.config,arr.type)}</b> · ${t('persons',arr.pax)}</div>${bedGuessWarn(arr)}</div>`;
@@ -4048,6 +4076,7 @@ function setReady(rn,ready){
   // un secondo bottone: qui l'avviso sparisce e l'elenco della reception si
   // aggiorna da solo. Se la ragazza annulla il "pronta", l'avviso torna.
   try{ bedPlanDone(SESSION.prop,rn,ready,SESSION.name||''); }catch(e){}
+  try{ bedArrDone(SESSION.prop,rn,ready,SESSION.name||''); }catch(e){}
   // Avviso letti nato da un cambio in Slope (senza richiesta della reception):
   // si chiude anche lui facendo la stanza, e la reception lo vede eseguito.
   if(ready){ try{
@@ -5128,7 +5157,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-02.6';
+const APP_VERSIONE='2026-12-02.7';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
