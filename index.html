@@ -2604,7 +2604,7 @@ function viewReception(){
     // "Pareggia il lavoro di oggi" non si mostra piu' alla reception: il
     // confronto fra i carichi delle collaboratrici resta nel Backoffice
     // Direzione, dove entra solo chi ha quel PIN.
-    inner=`${oggiBar()}${dailyTaskBanner()}${dayNotePostit(true)}${compitiPanel()}${smarritiPanel()}${staffLocPanel()}${fattoPanel()}${planningAlertPanel()}<h2 class="sec">${t('rooms_h')}</h2>
+    inner=`${oggiBar()}${dailyTaskBanner()}${compitiPanel()}${smarritiPanel()}${staffLocPanel()}${fattoPanel()}${planningAlertPanel()}<h2 class="sec">${t('rooms_h')}</h2>
       <div class="rooms-grid">${rns.map(r=>{const s=roomStatus(r);const x=roomState(s,r);const mq=MAINT[SESSION.prop]&&MAINT[SESSION.prop][r];const dog=hasDog(d.arrivi.find(a=>a.rn===r));const bal=balconyAlert(SESSION.prop,d.arrivi.find(a=>a.rn===r));const flags=`${mq?'<span title="manutenzione">🔧</span>':''}${dog?'<span title="cane">🐕</span>':''}${bal?'<span title="balcone richiesto">🪟</span>':''}`;
         return `<div class="rcell ${x.cl} ${mq||bal?'has-maint':''}">${flags?`<span class="rc-flags">${flags}</span>`:''}<div class="n">${r}</div><div class="s">${x.lab}</div>${s.at?`<div class="rc-at">${s.by||''} ${s.at}</div>`:''}</div>`;}).join('')}</div>
       ${recPanel('azioni',t('rec_actions'),`
@@ -2619,7 +2619,7 @@ function viewReception(){
           RA_TAB==='guasto' ? `<div class="ra-block"><label>🔧 ${t('act_fault')}</label><div class="ra-row"><input id="rfRoom" class="ra-inp sm" placeholder="${t('th_room')}"><select id="rfCat" class="bo-sel"><option value="">${t('fault_cat_pick')}</option>${MAINT_CATS.map(([k,ic])=>`<option value="${k}">${ic} ${t('cat_'+k)}</option>`).join('')}</select></div><div class="ra-row" style="margin-top:5px"><input id="rfText" class="ra-inp" placeholder="${t('fault_ph')}"></div><button class="ra-wa" onclick="reportFault()">${t('act_fault_send')}</button></div>` :
           RA_TAB==='lost'   ? `<div class="ra-block"><label>👜 ${t('lost_report')}</label><div class="ra-row"><input id="lfRoom" class="ra-inp sm" placeholder="${t('th_room')}"><input id="lfText" class="ra-inp" placeholder="${t('lost_ph')}"></div><button class="ra-wa" onclick="reportLostRec()">👜 ${t('act_send')}</button></div>` : ''
         }</div>
-      `)}`;
+      `)}${dayNotePostit(true)}`;
   } else if(RECTAB==='letti'){
     inner=viewBedPlan();
   } else {
@@ -5180,7 +5180,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-02.9';
+const APP_VERSIONE='2026-12-02.10';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
