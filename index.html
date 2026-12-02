@@ -638,6 +638,15 @@ details.rec-actions.rp:not([open]) .rp-sum::after{transform:rotate(-90deg)}
 .roomdisp .ph{color:var(--muted2)}
 .pkey{height:72px}
 .keypad.piani{grid-template-columns:repeat(3,1fr);gap:10px;max-width:440px;margin:16px auto 0}
+/* Il tastierino si puo' chiudere. Su un telefono piccolo dodici tasti alti
+   72px spingono "Le tue stanze di oggi" fuori schermo, e chi lavora su un
+   solo piano apre dalla lista, non digitando. La scelta resta salvata PER
+   PIN: sul telefono di servizio si alternano piu' persone e ognuna
+   ritrova la sua. */
+.kp-toggle{display:inline-flex;align-items:center;gap:7px;margin-bottom:10px;padding:9px 17px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font-family:var(--display);font-weight:700;font-size:13.5px;letter-spacing:.02em;cursor:pointer}
+.kp-toggle .kp-ar{font-size:11px;color:var(--muted)}
+.kp-toggle.off{background:var(--acc);border-color:var(--acc);color:#fff}
+.kp-toggle.off .kp-ar{color:#fff}
 .go-btn{width:100%;max-width:440px;margin:14px auto 0;display:block;padding:16px;border-radius:14px;border:none;background:var(--acc);color:#fff;font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:.02em;cursor:pointer}
 .go-btn:disabled{opacity:.4;cursor:not-allowed}
 .assigned{max-width:440px;margin:14px auto 0}
@@ -1294,7 +1303,8 @@ const I18N={
   st_ready:'Pronta', st_wip:'In corso', st_todo:'Da fare', stay_short:'soggiorno', stay_dn:'Soggiorno · giorno {0} su {1}', st_fermata:'Fermata', sy_h:'Che cosa vogliono dire', sy_l_libera:'Libera', sy_l_dentro:'Parte oggi', sy_libera:'l\'ospite è uscito: puoi entrare e pulire', sy_dentro:'parte oggi ma è ancora in stanza: aspetta', sy_fermata:'l\'ospite resta: rifai senza cambiare le lenzuola', sy_controllo:'oggi arriva un ospite: controlla che sia tutto a posto', sy_change:'oggi tocca il cambio biancheria di quel soggiorno', sy_maint:'guasto segnalato e non ancora riparato', sy_fatta:'l\'hai già segnata pronta', st_partenza:'Partenza', st_dentro:'Parte oggi — ancora dentro', st_arrivo:'Arrivo', st_inpart:'In partenza', st_libera:'Libera — si può pulire', st_controllo:'Controllo', st_inwork:'In rifacimento', st_fatta:'Fatta',
   keys_h:'Programmazione chiavi', keys_lead:'{0} gruppi/nuclei · {1} stanze in arrivo · {2} chiavi da programmare. Programma insieme le chiavi dello stesso gruppo.',
   keys_rooms:'{0} stanze · {1} chiavi · arrivo {2}', keys_prog:'Programma chiavi', keys_done:'✓ Chiavi programmate', keys_singles:'Arrivi singoli', keys_group_anon:'Gruppo · {0} stanze', keys_roomlist:'Stanze del gruppo ({0})', keys_copy:'📋 Copia stanze', keys_copied:'{0} stanze copiate', keys_sign:'Consegnata a', keys_same_name:'stesso cognome', keys_prog_s:'Programma', keys_done_s:'✓ fatto',
-  piani_prompt:'Digita il numero della stanza', open_room:'Apri stanza', your_rooms:'Le tue stanze di oggi', legend:'Legenda letti',
+  piani_prompt:'Digita il numero della stanza', open_room:'Apri stanza',
+  kp_hide:'Nascondi tastierino', kp_show:'Mostra tastierino', your_rooms:'Le tue stanze di oggi', legend:'Legenda letti',
   ctrl_h:'🔎 Controllo consigliato', ctrl_txt:'Ieri questa stanza era libera. Prima dell\'arrivo, dai una controllata che sia tutto a posto e verifica la disposizione dei letti.', ctrl_chip:'🔎 controlla',
   prep_beds:'🛏 Come preparare i letti', persons:'{0} persone', att_h:'⚠️ Attenzioni', att_h2:'Attenzioni', no_alert:'Nessuna segnalazione particolare.',
   dep_out:'✅ Stanza partita', dep_free_h:'🧹 Stanza liberata', inwork_since:'Pulizia iniziata da {0}', inwork_reset:'Annulla inizio pulizia', dep_free_t:'Il check-out è registrato{0}: si può entrare a fare la pulizia di partenza.', dep_free_chip:'🧹 Libera — pulizia di partenza', lbl_stay:'🛏 Ospite dentro — pulizia di fermata', lbl_arr:'🔑 Arrivo oggi — controllo', dep_free_at:' alle {0}', dep_going:'🕗 In partenza', dep_out_t:'Rifare la stanza (nessun nuovo arrivo registrato).', dep_wait_t:'Attendere il check-out prima di rifare.',
@@ -1346,7 +1356,8 @@ const I18N={
   st_ready:'Ready', st_wip:'In progress', st_todo:'To do', stay_short:'stay', stay_dn:'Stay · day {0} of {1}', st_fermata:'Stay-over', sy_h:'What they mean', sy_l_libera:'Free', sy_l_dentro:'Leaving today', sy_libera:'the guest has checked out: you can go in and clean', sy_dentro:'leaving today but still in the room: wait', sy_fermata:'the guest stays on: tidy without changing the sheets', sy_controllo:'a guest arrives today: check everything is in order', sy_change:'today is this stay\'s linen change', sy_maint:'fault reported and not yet repaired', sy_fatta:'you have already marked it ready', st_partenza:'Departure', st_dentro:'Leaving today — still in', st_arrivo:'Arrival', st_inpart:'Departing', st_libera:'Vacant — ready to clean', st_controllo:'Check', st_inwork:'Being cleaned', st_fatta:'Done',
   keys_h:'Key programming', keys_lead:'{0} groups/families · {1} arriving rooms · {2} keys to program. Program keys for the same group together.',
   keys_rooms:'{0} rooms · {1} keys · arrival {2}', keys_prog:'Program keys', keys_done:'✓ Keys programmed', keys_singles:'Single arrivals', keys_group_anon:'Group · {0} rooms', keys_roomlist:'Group rooms ({0})', keys_copy:'📋 Copy rooms', keys_copied:'{0} rooms copied', keys_sign:'Handed to', keys_same_name:'same surname', keys_prog_s:'Program', keys_done_s:'✓ done',
-  piani_prompt:'Type the room number', open_room:'Open room', your_rooms:'Your rooms today', legend:'Bed legend',
+  piani_prompt:'Type the room number', open_room:'Open room',
+  kp_hide:'Hide keypad', kp_show:'Show keypad', your_rooms:'Your rooms today', legend:'Bed legend',
   ctrl_h:'🔎 Check recommended', ctrl_txt:'This room was empty yesterday. Before the arrival, check that everything is in order and verify the bed layout.', ctrl_chip:'🔎 check',
   prep_beds:'🛏 How to prepare the beds', persons:'{0} people', att_h:'⚠️ Alerts', att_h2:'Alerts', no_alert:'No particular alerts.',
   dep_out:'✅ Room departed', dep_free_h:'🧹 Room vacated', inwork_since:'Cleaning started by {0}', inwork_reset:'Undo cleaning start', dep_free_t:'Check-out is registered{0}: you can go in for the departure clean.', dep_free_chip:'🧹 Vacant — departure clean', lbl_stay:'🛏 Guest in — stayover clean', lbl_arr:'🔑 Arriving today — check', dep_free_at:' at {0}', dep_going:'🕗 Departing', dep_out_t:'Make up the room (no new arrival registered).', dep_wait_t:'Wait for check-out before making up.',
@@ -1398,7 +1409,8 @@ const I18N={
   st_ready:'Gata', st_wip:'În curs', st_todo:'De făcut', stay_short:'sejur', stay_dn:'Sejur · ziua {0} din {1}', st_fermata:'Rămâne', sy_h:'Ce înseamnă', sy_l_libera:'Liberă', sy_l_dentro:'Pleacă azi', sy_libera:'oaspetele a plecat: poți intra și curăța', sy_dentro:'pleacă azi, dar e încă în cameră: așteaptă', sy_fermata:'oaspetele rămâne: aranjează fără să schimbi cearceafurile', sy_controllo:'azi sosește un oaspete: verifică să fie totul în ordine', sy_change:'azi se face schimbul de lenjerie pentru acel sejur', sy_maint:'defecțiune semnalată și încă nereparată', sy_fatta:'ai marcat-o deja ca gata', st_partenza:'Plecare', st_dentro:'Pleacă azi — încă înăuntru', st_arrivo:'Sosire', st_inpart:'La plecare', st_libera:'Liberă — se poate curăța', st_controllo:'Verificare', st_inwork:'În refacere', st_fatta:'Gata',
   keys_h:'Programarea cheilor', keys_lead:'{0} grupuri/familii · {1} camere în sosire · {2} chei de programat. Programează împreună cheile aceluiași grup.',
   keys_rooms:'{0} camere · {1} chei · sosire {2}', keys_prog:'Programează cheile', keys_done:'✓ Chei programate', keys_singles:'Sosiri individuale', keys_group_anon:'Grup · {0} camere', keys_roomlist:'Camerele grupului ({0})', keys_copy:'📋 Copiază camerele', keys_copied:'{0} camere copiate', keys_sign:'Predată lui', keys_same_name:'același nume', keys_prog_s:'Programează', keys_done_s:'✓ gata',
-  piani_prompt:'Introdu numărul camerei', open_room:'Deschide camera', your_rooms:'Camerele tale de azi', legend:'Legenda paturilor',
+  piani_prompt:'Introdu numărul camerei', open_room:'Deschide camera',
+  kp_hide:'Ascunde tastatura', kp_show:'Arată tastatura', your_rooms:'Camerele tale de azi', legend:'Legenda paturilor',
   ctrl_h:'🔎 Verificare recomandată', ctrl_txt:'Ieri această cameră a fost liberă. Înainte de sosire, verifică să fie totul în ordine și controlează dispunerea paturilor.', ctrl_chip:'🔎 verifică',
   prep_beds:'🛏 Cum se pregătesc paturile', persons:'{0} persoane', att_h:'⚠️ Atenționări', att_h2:'Atenționări', no_alert:'Nicio atenționare deosebită.',
   dep_out:'✅ Cameră eliberată', dep_free_h:'🧹 Cameră eliberată', inwork_since:'Curățenie începută de {0}', inwork_reset:'Anulează începerea curățeniei', dep_free_t:'Check-out-ul este înregistrat{0}: se poate intra pentru curățenia de plecare.', dep_free_chip:'🧹 Liberă — curățenie de plecare', lbl_stay:'🛏 Oaspete înăuntru — curățenie de ședere', lbl_arr:'🔑 Sosire azi — control', dep_free_at:' la {0}', dep_going:'🕗 La plecare', dep_out_t:'Reface camera (nicio sosire nouă înregistrată).', dep_wait_t:'Așteaptă check-out-ul înainte de a reface.',
@@ -1450,7 +1462,8 @@ const I18N={
   st_ready:'Gati', st_wip:'Në progres', st_todo:'Për t’u bërë', stay_short:'qëndrim', stay_dn:'Qëndrim · dita {0} nga {1}', st_fermata:'Qëndron', sy_h:'Çfarë do të thonë', sy_l_libera:'E lirë', sy_l_dentro:'Niset sot', sy_libera:'mysafiri ka dalë: mund të hysh dhe të pastrosh', sy_dentro:'niset sot por është ende në dhomë: prit', sy_fermata:'mysafiri qëndron: rregullo pa ndërruar çarçafët', sy_controllo:'sot vjen një mysafir: kontrollo që gjithçka të jetë në rregull', sy_change:'sot bëhet ndërrimi i linove për atë qëndrim', sy_maint:'defekt i sinjalizuar dhe ende i pariparuar', sy_fatta:'e ke shënuar tashmë si gati', st_partenza:'Nisje', st_dentro:'Niset sot — ende brenda', st_arrivo:'Mbërritje', st_inpart:'Në nisje', st_libera:'E lirë — mund të pastrohet', st_controllo:'Kontroll', st_inwork:'Në pastrim', st_fatta:'U krye',
   keys_h:'Programimi i çelësave', keys_lead:'{0} grupe/familje · {1} dhoma në mbërritje · {2} çelësa për t’u programuar. Programo bashkë çelësat e të njëjtit grup.',
   keys_rooms:'{0} dhoma · {1} çelësa · mbërritja {2}', keys_prog:'Programo çelësat', keys_done:'✓ Çelësat u programuan', keys_singles:'Mbërritje individuale', keys_group_anon:'Grup · {0} dhoma', keys_roomlist:'Dhomat e grupit ({0})', keys_copy:'📋 Kopjo dhomat', keys_copied:'{0} dhoma u kopjuan', keys_sign:'Dorëzuar te', keys_same_name:'i njëjti mbiemër', keys_prog_s:'Programo', keys_done_s:'✓ u krye',
-  piani_prompt:'Shkruaj numrin e dhomës', open_room:'Hap dhomën', your_rooms:'Dhomat e tua sot', legend:'Legjenda e shtretërve',
+  piani_prompt:'Shkruaj numrin e dhomës', open_room:'Hap dhomën',
+  kp_hide:'Fshih tastierën', kp_show:'Shfaq tastierën', your_rooms:'Dhomat e tua sot', legend:'Legjenda e shtretërve',
   ctrl_h:'🔎 Kontroll i rekomanduar', ctrl_txt:'Dje kjo dhomë ishte e lirë. Para mbërritjes, kontrollo që gjithçka të jetë në rregull dhe verifiko rregullimin e shtretërve.', ctrl_chip:'🔎 kontrollo',
   prep_beds:'🛏 Si të përgatiten shtretërit', persons:'{0} persona', att_h:'⚠️ Kujdese', att_h2:'Kujdese', no_alert:'Asnjë sinjalizim i veçantë.',
   dep_out:'✅ Dhoma u lirua', dep_free_h:'🧹 Dhoma u lirua', inwork_since:'Pastrimi filloi nga {0}', inwork_reset:'Anulo fillimin e pastrimit', dep_free_t:'Dalja është e regjistruar{0}: mund të hyhet për pastrimin e nisjes.', dep_free_chip:'🧹 E lirë — pastrim nisjeje', lbl_stay:'🛏 Mysafiri brenda — pastrim qëndrimi', lbl_arr:'🔑 Mbërritje sot — kontroll', dep_free_at:' në {0}', dep_going:'🕗 Në nisje', dep_out_t:'Rregullo dhomën (asnjë mbërritje e re e regjistruar).', dep_wait_t:'Prit check-out-in para se ta rregullosh.',
@@ -2440,7 +2453,7 @@ function pinKey(k){ buzz(30); const err=document.getElementById('pinErr'); err.t
     if(!COLLAB.some(c=>c.pin.startsWith(PINBUF))){ err.textContent=t('pin_invalid'); PINBUF=''; drawDots(); }
   }
 }
-function enter(u){ SESSION.role=u.role; if(typeof SCATOLA!=='undefined'&&SCATOLA.stato==='ok'){try{scatolaArricchisci();}catch(e){}} SESSION.name=u.name; SESSION.floors=staffFloors(u); SESSION.lockProp=!!(u.prop&&u.prop!=='*'); if(SESSION.lockProp)SESSION.prop=u.prop; else if(!SESSION.prop)SESSION.prop='saslong'; if(u.lang){ LANG=u.lang; LS.set('abo_lang',u.lang); } setAccent(); openModule(); checkDailyTaskNotify(); }
+function enter(u){ SESSION.role=u.role; SESSION.pin=u.pin||''; if(typeof SCATOLA!=='undefined'&&SCATOLA.stato==='ok'){try{scatolaArricchisci();}catch(e){}} SESSION.name=u.name; SESSION.floors=staffFloors(u); SESSION.lockProp=!!(u.prop&&u.prop!=='*'); if(SESSION.lockProp)SESSION.prop=u.prop; else if(!SESSION.prop)SESSION.prop='saslong'; if(u.lang){ LANG=u.lang; LS.set('abo_lang',u.lang); } setAccent(); openModule(); checkDailyTaskNotify(); }
 function enterRole(role){ const names={reception:'Reception',piani:'Piani',lavanderia:'Lavanderia',admin:'Direzione'}; enter({role,name:names[role]||role,prop:'*',floors:role==='piani'?[]:undefined}); }
 
 /* ---------- SHELL ---------- */
@@ -3471,12 +3484,14 @@ function viewPiani(){
   }).sort((a,b)=>{const ra=rankRoom(a),rb=rankRoom(b);return ra!==rb?ra-rb:(parseInt(a)||0)-(parseInt(b)||0);});
   // La bacheca LIVE sta PRIMA del tastierino: e' un avviso, e un avviso sotto
   // dodici tasti su un telefono non lo legge nessuno.
+  const padOn=padVisibile();
   return `${renderTicker()}<div class="piani-hero">
-      <div class="lbl">${t('piani_prompt')}</div>
-      <div class="roomdisp" id="roomDisp"><span class="ph">— — —</span></div>
+      <button class="kp-toggle${padOn?'':' off'}" onclick="padToggle()" aria-expanded="${padOn?'true':'false'}" aria-controls="roomPad"><span class="kp-ar">${padOn?'▼':'▶'}</span>⌨️ ${padOn?t('kp_hide'):t('kp_show')}</button>
+      ${padOn?`<div class="lbl">${t('piani_prompt')}</div>
+      <div class="roomdisp" id="roomDisp"><span class="ph">— — —</span></div>`:''}
     </div>
-    <div class="keypad piani" id="roomPad"></div>
-    <button class="go-btn" id="roomGo" disabled onclick="openRoom(ROOMBUF)">${t('open_room')}</button>
+    ${padOn?`<div class="keypad piani" id="roomPad"></div>
+    <button class="go-btn" id="roomGo" disabled onclick="openRoom(ROOMBUF)">${t('open_room')}</button>`:''}
     <div class="assigned">
       <h4>${t('your_rooms')}${myFloors.length?` · ${myFloors.join(', ')}`:''}</h4>
       ${assigned.map(r=>{const s=roomStatus(r);const info=roomInfo(r);const cfgObj=info.arr||info.stay;const change=info.stay&&isChangeDay(info.stay.dayOfStay,info.stay.nights);const done=s.state==='ready';const freed=info.dep&&info.dep.checkout;const mq=MAINT[SESSION.prop]&&MAINT[SESSION.prop][r];const reassigned=myOv[r]===SESSION.name;const rowcl=done?'done':(freed?'freed':(info.stay?'staybar':(info.arr?'ctrlbar':'occ')));return `<div class="aroom ${rowcl}" onclick="openRoom('${r}')"><div class="n">${r}</div><div class="a-beds">${cfgObj?bedIcons(cfgObj.config,cfgObj.type,'sm'):'—'}</div><div class="a-flags">${change?'<span class="fl" title="'+t('chip_change')+'">🔄</span>':''}${mq?'<span class="fl" title="'+t('maint_chip')+'">🔧</span>':''}${reassigned?'<span class="fl" title="'+t('workload_sugg_h')+'">🔀</span>':''}</div>${done?'<span class="status-pill fatta">✓ '+t('st_fatta')+'</span>':statusPill(s,r)}</div>`;}).join('')}
@@ -3526,13 +3541,20 @@ function pianiRoomChangeBlock(myFloors){
   }).join('');
   return `<div class="rec-actions" style="margin:22px 0"><h3>🔀 ${t('act_roomchange')} <span class="ra-src">· ${t('from_slope')}</span></h3>${rows}</div>`;
 }
+/* Tastierino a scomparsa: la preferenza e' per PIN, non per dispositivo.
+   Come i pannelli della reception, vale "aperto salvo scelta contraria", cosi'
+   chi non tocca il bottone non vede nessun cambiamento. */
+let PAD_OPEN=LS.get('abo_padopen',null)||{};
+function padChiave(){ return SESSION.pin||('ruolo:'+(SESSION.role||'')); }
+function padVisibile(){ return PAD_OPEN[padChiave()]!==false; }
+function padToggle(){ buzz(30); PAD_OPEN[padChiave()]=!padVisibile(); LS.set('abo_padopen',PAD_OPEN); renderModule(); }
 function afterPiani(){ // costruisce il tastierino dopo l'inserimento nel DOM
-  const pad=document.getElementById('roomPad'); if(!pad)return; ROOMBUF=''; pad.innerHTML='';
+  const pad=document.getElementById('roomPad'); ROOMBUF=''; if(!pad)return; pad.innerHTML='';
   ['1','2','3','4','5','6','7','8','9','C','0','⌫'].forEach(k=>{const b=document.createElement('button');b.className='key pkey'+((k==='C'||k==='⌫')?' act':'');b.textContent=k;b.onclick=()=>roomKey(k);pad.appendChild(b);});
   drawRoom();
 }
 function roomKey(k){ buzz(30); if(k==='C')ROOMBUF=''; else if(k==='⌫')ROOMBUF=ROOMBUF.slice(0,-1); else if(ROOMBUF.length<3)ROOMBUF+=k; drawRoom(); }
-function drawRoom(){ const disp=document.getElementById('roomDisp'); const go=document.getElementById('roomGo'); if(!disp)return; disp.innerHTML=ROOMBUF?ROOMBUF:'<span class="ph">— — —</span>'; go.disabled=ROOMBUF.length===0; }
+function drawRoom(){ const disp=document.getElementById('roomDisp'); const go=document.getElementById('roomGo'); if(!disp||!go)return; disp.innerHTML=ROOMBUF?ROOMBUF:'<span class="ph">— — —</span>'; go.disabled=ROOMBUF.length===0; }
 
 function isChangeDay(day,nights){
   const N=nights||0, D=day;
@@ -4957,7 +4979,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-01.1';
+const APP_VERSIONE='2026-12-02.1';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
