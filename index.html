@@ -2134,7 +2134,7 @@ function planningTetrisEffect(prop){
 // --- Firebase: stato manutenzione condiviso tra i dispositivi ---
 // Inserire qui la config del progetto Firebase (Realtime Database). Se vuoto: modalità locale.
 const FIREBASE_CFG={ apiKey:'AIzaSyB6lFBRjf_9VwZUga6ERV85l2bJ8uQWHEc', authDomain:'dailylistsas.firebaseapp.com', databaseURL:'https://dailylistsas-default-rtdb.europe-west1.firebasedatabase.app', projectId:'dailylistsas' };
-const APP_URL='https://www.alpstaytest.eu'; // indirizzo del gestionale da inviare alle ragazze
+const APP_URL='https://alpstay.github.io/DailyList/'; // indirizzo del gestionale da inviare alle ragazze
 let fdb=null;
 // L'app Firebase va creata UNA volta sola e PRIMA di qualunque uso di
 // firebase.auth() o firebase.database(): chiamarli prima fa fallire l'SDK con
@@ -3274,11 +3274,13 @@ function dailyTaskDue(prop){
 // Promemoria del giorno: un campanello rosso compatto in alto a destra, non più una fascia a
 // tutta larghezza. Si tocca per inviare il gestionale; sparisce da solo una volta fatto.
 function dailyTaskBell(){
+  return ''; // campanella tolta il 3/12/2026 su richiesta: il link si manda dal bottone in Azioni reception
   if(SESSION.role!=='reception'||!dailyTaskDue(SESSION.prop)) return '';
   return `<button class="bell-task" onclick="sendAppLink()" title="${t('daily_task_text')}"><span class="bt-ic">🔔</span><span class="bt-tx">${t('bell_task')}</span></button>`;
 }
 function dailyTaskBanner(){ return ''; }
 function checkDailyTaskNotify(){
+  return; // con la campanella e' tolta anche la notifica del promemoria
   if(SESSION.role!=='reception'||!SESSION.prop) return;
   const prop=SESSION.prop; const dt=(DAILY_TASK[prop]=DAILY_TASK[prop]||{lastSentDay:'',notifiedDay:''}); const today=todayISO();
   if(dt.lastSentDay===today||dt.notifiedDay===today||!dailyTaskDue(prop)) return;
@@ -5232,7 +5234,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-03.5';
+const APP_VERSIONE='2026-12-03.6';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
