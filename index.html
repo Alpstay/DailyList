@@ -3671,6 +3671,16 @@ function symIndex(){
   return `<details class="symidx"><summary>${t('sy_h')}</summary>${items.map(([ic,l,d])=>
     `<div class="si"><span class="si-ic">${ic}</span><span class="si-l">${esc(cap(l))}</span><span class="si-d">${esc(d)}</span></div>`).join('')}</details>`;
 }
+/* Nome di piano unico per confronti: "1", "1° piano", "Piano 1" -> "1° Piano".
+   Prima il confronto era esatto: un piano scritto in Backoffice in modo
+   appena diverso dall'anagrafica stanze faceva sparire il filtro. */
+function pianoCanon(f){ const c=cifraPiano(f); return c?(c+'° Piano'):String(f||'').trim(); }
+function pianoStanza(rn){
+  const f=floorOf(SESSION.prop,rn);
+  if(f&&f!=='—') return pianoCanon(f);
+  const m=String(rn).match(/^(\d)\d{1,2}$/);          // anagrafica senza piano: dal numero
+  return m?(m[1]+'° Piano'):'—';
+}
 function pianoFiltroKey(){ return 'abo_pf_'+SESSION.prop+'_'+(SESSION.pin||SESSION.name||''); }
 function pianoFiltro(){ try{ return localStorage.getItem(pianoFiltroKey())||''; }catch(e){ return ''; } }
 function pianoFiltroSet(f){ try{ f?localStorage.setItem(pianoFiltroKey(),f):localStorage.removeItem(pianoFiltroKey()); }catch(e){} renderModule(); }
@@ -3678,27 +3688,28 @@ function viewPiani(){
   const d=DEMO[SESSION.prop]||{arrivi:[],partenze:[]};
   const rankRoom=r=>{const st=roomStatus(r);if(st.state==='ready')return 4;const inf=roomInfo(r);if(inf.dep&&inf.dep.checkout)return 0;if(inf.stay)return 1;if(inf.arr)return 2;return 3;};
   const assignedAll=[...new Set([...d.arrivi.map(a=>a.rn),...d.partenze.map(p=>p.rn),...((d.soggiorno||[]).map(s=>s.rn))])];
-  const myFloors=mieiPiani();
+  // "Piano 1, Piano 2" scritto in una sola casella vale come due piani.
+  const myFloors=mieiPiani().flatMap(f=>String(f).split(/\s*[,;\/+]\s*|\s+e\s+/)).map(x=>x.trim()).filter(Boolean);
   const myOv=ROOM_OVERRIDE[SESSION.prop]||{};
   const assigned=assignedAll.filter(rn=>{
     if(myOv[rn]) return myOv[rn]===SESSION.name; // stanza riassegnata oggi: la vede solo chi la riceve
-    return myFloors.length?myFloors.includes(floorOf(SESSION.prop,rn)):true;
+    return myFloors.length?myFloors.some(f=>pianoCanon(f)===pianoStanza(rn)):true;
   }).sort((a,b)=>{const ra=rankRoom(a),rb=rankRoom(b);return ra!==rb?ra-rb:(parseInt(a)||0)-(parseInt(b)||0);});
   /* Filtro per piano: per chi vede piu' di un piano (nessun piano assegnato,
      come la governante, o piu' piani). La scelta resta sul telefono. */
-  const pianiVisti=[...new Set([...myFloors,...assigned.map(rn=>floorOf(SESSION.prop,rn))])].filter(f=>f&&f!=='—')
+  const pianiVisti=[...new Set([...myFloors.map(pianoCanon),...assigned.map(pianoStanza)])].filter(f=>f&&f!=='—')
     .sort((a,b)=>(parseInt(a)||0)-(parseInt(b)||0));
   let pf=pianoFiltro(); if(pf&&!pianiVisti.includes(pf)) pf='';
   /* Piano in priorita': le sue stanze in testa; gli altri piani restano
      sotto, chiusi in "Altri piani", a un tocco. Per chi ha piu' piani (o
      nessuno assegnato, come la governante): si lavora un piano alla volta
      senza perdere di vista il resto. */
-  const inPf=rn=>floorOf(SESSION.prop,rn)===pf||myOv[rn]===SESSION.name;
+  const inPf=rn=>pianoStanza(rn)===pf||myOv[rn]===SESSION.name;
   const elenco=pf?assigned.filter(inPf):assigned;
   const altri=pf?assigned.filter(rn=>!inPf(rn)):[];
   const rigaStanza=r=>{const s=roomStatus(r);const info=roomInfo(r);const cfgObj=info.arr||info.stay;const change=info.stay&&isChangeDay(info.stay.dayOfStay,info.stay.nights);const done=s.state==='ready';const freed=info.dep&&info.dep.checkout;const mq=MAINT[SESSION.prop]&&MAINT[SESSION.prop][r];const reassigned=myOv[r]===SESSION.name;const rowcl=done?'done':(freed?'freed':(info.stay?'staybar':(info.arr?'ctrlbar':'occ')));return `<div class="aroom ${rowcl}" onclick="openRoom('${r}')"><div class="n">${r}</div><div class="a-beds">${(function(){const ov=info.arr?bedArrGet(SESSION.prop,r):null;if(ov)return bedIcons(ov.cfg,'','sm');return cfgObj?bedIcons(cfgObj.config,cfgObj.type,'sm'):'—';})()}</div><div class="a-flags">${change?'<span class="fl" title="'+t('chip_change')+'">🔄</span>':''}${mq?'<span class="fl" title="'+t('maint_chip')+'">🔧</span>':''}${reassigned?'<span class="fl" title="'+t('workload_sugg_h')+'">🔀</span>':''}</div>${done?'<span class="status-pill fatta">✓ '+t('st_fatta')+'</span>':statusPill(s,r)}</div>`;};
   const chipsPiano=pianiVisti.length>1?`<div class="pf-chips"><span class="pf-lbl">${t('pf_lbl')}</span><button class="pf-chip${pf?'':' on'}" onclick="pianoFiltroSet('')">${t('pf_all')} <b>${assigned.length}</b></button>${pianiVisti.map(f=>
-    `<button class="pf-chip${pf===f?' on':''}" onclick="pianoFiltroSet('${escHtml(f)}')">${escHtml(f)} <b>${assigned.filter(rn=>floorOf(SESSION.prop,rn)===f).length}</b></button>`).join('')}</div>`:'';
+    `<button class="pf-chip${pf===f?' on':''}" onclick="pianoFiltroSet('${escHtml(f)}')">${escHtml(f)} <b>${assigned.filter(rn=>pianoStanza(rn)===f).length}</b></button>`).join('')}</div>`:'';
   // La bacheca LIVE sta PRIMA del tastierino: e' un avviso, e un avviso sotto
   // dodici tasti su un telefono non lo legge nessuno.
   const padOn=padVisibile();
@@ -5212,7 +5223,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-03.3';
+const APP_VERSIONE='2026-12-03.4';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
