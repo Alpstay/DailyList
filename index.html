@@ -2144,10 +2144,17 @@ function occupiedOnDay(prop,dayISO){
 }
 // Cerca una stanza libera dello stesso tipo (stessa capienza), nei piani indicati, con/senza balcone.
 // "exclude" evita di riproporre nello stesso giro una stanza già suggerita per un'altra violazione.
+/* Correzioni dalla reception (3/12/2026): una stanza proposta deve essere
+   libera per TUTTE le notti del soggiorno da spostare, non solo la sera
+   dell'arrivo. Prima si proponeva la 111 (in fermata) o la 214 (con un arrivo
+   di 6 notti) perche' si guardava un giorno solo. */
+function notti(dayISO,n){ const out=[]; const d=new Date(dayISO+'T12:00:00'); for(let i=0;i<Math.max(1,n||1);i++){ const x=new Date(d); x.setDate(d.getDate()+i); out.push(isoLocal(x)); } return out; }
 function findFreeRoom(prop,opt){
-  const occ=occupiedOnDay(prop,opt.dayISO);
+  const giorni=notti(opt.dayISO,opt.nights||1);
+  const occs=giorni.map(g=>occupiedOnDay(prop,g));
+  const presa=rn=>occs.some(o=>o.has(rn))||(opt.exclude&&opt.exclude.has(rn))||(opt.excludeDays&&giorni.some(g=>opt.excludeDays(g).has(rn)));
   const pool=(ROOMS_DB[prop]||[]).filter(r=>
-    !occ.has(r.rn) && !(opt.exclude&&opt.exclude.has(r.rn)) &&
+    !presa(r.rn) &&
     (!opt.type||r.type===opt.type) &&
     (!opt.floors||opt.floors.includes(r.floor)) &&
     (opt.needBalcony===undefined||!!r.balcony===opt.needBalcony)
@@ -2177,7 +2184,16 @@ function planningViolations(prop){
   // lowLongs = soggiorni lunghi già al 1°/2° piano: non sono violazioni, ma servono come possibili
   // partner di scambio quando un soggiorno breve deve scendere dal 3°/4° e sotto non c'è più posto.
   const raw=[], lowLongs=[], allBookings=[];
+  /* Finestra: dal giorno prima fino a 5 giorni prima dell'arrivo (indicazione
+     della direzione 4/12/2026). Oggi non si sposta nessuno: chi e' gia' in
+     casa resta, e un arrivo di oggi e' troppo tardi. Le prenotazioni di piu'
+     camere nello stesso ordine non si toccano: di solito vogliono camere
+     vicine (caso 309/311). */
+  const res=SLOPE_RES[prop]||[];
+  const camerePerOrdine={}; res.forEach(r=>{ if(r.orderId) (camerePerOrdine[r.orderId]=camerePerOrdine[r.orderId]||new Set()).add(r.rn); });
+  const piuCamere=a=>!!(a.orderId&&camerePerOrdine[a.orderId]&&camerePerOrdine[a.orderId].size>1);
   days.forEach((day,offset)=>{
+    if(offset<1||offset>5) return;
     // oggi (offset 0): oltre ai nuovi arrivi del giorno, includiamo anche chi è già a metà soggiorno
     // (DEMO[prop].soggiorno) — altrimenti un soggiorno lungo già in corso (es. Weber, arrivato prima
     // di oggi) sfuggirebbe al controllo finché non compare come "arrivo".
@@ -2185,22 +2201,23 @@ function planningViolations(prop){
     list.forEach(a=>{
       const key=planningKey(a.rn,a.guest); if(seen.has(key)) return; seen.add(key);
       const r=getRoom(prop,a.rn); if(!r) return;
+      if(piuCamere(a)) return;
       const isDone=!!done[key];
       const dayISO=isoLocal(day.date);
-      allBookings.push({key,rn:a.rn,guest:a.guest,nights:a.nights,type:a.type,config:a.config,floor:r.floor||'—',offset,date:day.date,dayISO});
+      allBookings.push({key,rn:a.rn,guest:a.guest,nights:a.nights,type:a.type,config:a.config,floor:r.floor||'—',offset,date:day.date,dayISO,balcony:!!r.balcony});
       if(isLongStay(a.nights)){
         // Un soggiorno lungo al 1°/2° piano va benissimo: il 3°/4° si riempie solo quando i piani
         // bassi sono pieni, perché lassù ci lavora una sola persona su due piani. Quindi:
         //  · lungo al 1°/2°            → nessuna violazione
         //  · lungo al 3°/4° con posto libero dello stesso tipo al 1°/2° → va portato giù
         //  · lungo al 3°/4° coi piani bassi pieni → ci resta, ma nelle stanze con balcone del 3°
-        if(!isUpperFloor(r.floor)){ lowLongs.push({key,rn:a.rn,guest:a.guest,nights:a.nights,type:a.type,floor:r.floor||'—',done:isDone,dayISO}); return; }
-        const giu=findFreeRoom(prop,{type:a.type,floors:['1° Piano','2° Piano'],dayISO});
-        if(giu){ raw.push({key,kind:'long_down',done:isDone,severity:'media',offset,date:day.date,dayISO,rn:a.rn,guest:a.guest,nights:a.nights,type:a.type,floor:r.floor||'—'}); return; }
+        if(!isUpperFloor(r.floor)){ lowLongs.push({key,rn:a.rn,guest:a.guest,nights:a.nights,type:a.type,floor:r.floor||'—',done:isDone,dayISO,balcony:!!r.balcony}); return; }
+        const giu=findFreeRoom(prop,{type:a.type,floors:['1° Piano','2° Piano'],dayISO,nights:a.nights,needBalcony:true});
+        if(giu){ raw.push({key,kind:'long_down',done:isDone,severity:'media',offset,date:day.date,dayISO,rn:a.rn,guest:a.guest,nights:a.nights,type:a.type,floor:r.floor||'—',balcony:!!r.balcony}); return; }
         if(isBalconyThirdFloor(r)) return; // piani bassi pieni e già nella stanza giusta: conforme
-        raw.push({key,kind:'long',done:isDone,severity:'bassa',offset,date:day.date,dayISO,rn:a.rn,guest:a.guest,nights:a.nights,type:a.type,floor:r.floor||'—'});
+        raw.push({key,kind:'long',done:isDone,severity:'bassa',offset,date:day.date,dayISO,rn:a.rn,guest:a.guest,nights:a.nights,type:a.type,floor:r.floor||'—',balcony:!!r.balcony});
       } else if(isShortStay(a.nights)&&isUpperFloor(r.floor)){
-        raw.push({key,kind:'short',done:isDone,severity:a.nights===1?'alta':'media',offset,date:day.date,dayISO,rn:a.rn,guest:a.guest,nights:a.nights,type:a.type,floor:r.floor||'—'});
+        raw.push({key,kind:'short',done:isDone,severity:a.nights===1?'alta':'media',offset,date:day.date,dayISO,rn:a.rn,guest:a.guest,nights:a.nights,type:a.type,floor:r.floor||'—',balcony:!!r.balcony});
       }
     });
   });
@@ -2218,9 +2235,13 @@ function planningViolations(prop){
   const ownerOf=fl=>(COLLAB.find(c=>c.role==='piani'&&c.prop===prop&&staffFloors(c).includes(fl))||{}).name;
   const o1=ownerOf('1° Piano'), o2=ownerOf('2° Piano');
   const lighter=(o1&&o2)?(secOf(o1)<=secOf(o2)?'1° Piano':'2° Piano'):(o1?'1° Piano':'2° Piano');
-  const freeDown=(type,dayISO)=>{
-    let f=findFreeRoom(prop,{type,floors:[lighter],exclude:sugg(dayISO),dayISO});
-    if(!f) f=findFreeRoom(prop,{type,floors:['1° Piano','2° Piano'],exclude:sugg(dayISO),dayISO});
+  // Balcone: chi ce l'ha non lo perde, e un soggiorno lungo (4+ notti) va solo in camera col balcone (caso 403/203).
+  const vuoleBalcone=v=>(v.balcony||isLongStay(v.nights))?true:undefined;
+  const riserva=(v,rn)=>notti(v.dayISO,v.nights).forEach(g=>sugg(g).add(rn));
+  const freeDown=(type,dayISO,v)=>{
+    const o={type,dayISO,nights:v?v.nights:1,needBalcony:v?vuoleBalcone(v):undefined,excludeDays:sugg};
+    let f=findFreeRoom(prop,Object.assign({floors:[lighter]},o));
+    if(!f) f=findFreeRoom(prop,Object.assign({floors:['1° Piano','2° Piano']},o));
     return f;
   };
   // Fase 3: assegna la destinazione. Ordine voluto: prima i soggiorni BREVI (sono i più cari da
@@ -2235,10 +2256,11 @@ function planningViolations(prop){
     if(v.done) return;
     let target=null;
     if(v.kind==='short'){
-      target=freeDown(v.type,v.dayISO);
-      if(target) sugg(v.dayISO).add(target.rn);
+      target=freeDown(v.type,v.dayISO,v);
+      if(target) riserva(v,target.rn);
       else {
-        const partner=lowLongs.find(l=>l.type===v.type&&!l.done&&!usedLong.has(l.key));
+        // scambio solo fra soggiorni con le stesse date: altrimenti una delle due camere non e' libera
+        const partner=lowLongs.find(l=>l.type===v.type&&!l.done&&!usedLong.has(l.key)&&l.dayISO===v.dayISO&&l.nights===v.nights&&(!v.balcony||l.balcony));
         if(partner){
           usedLong.add(partner.key); tetrisSwaps++;
           const svRoom=getRoom(prop,v.rn), lvRoom=getRoom(prop,partner.rn);
@@ -2247,11 +2269,11 @@ function planningViolations(prop){
         }
       }
     } else if(v.kind==='long_down'){
-      target=freeDown(v.type,v.dayISO);
-      if(target) sugg(v.dayISO).add(target.rn);
+      target=freeDown(v.type,v.dayISO,v);
+      if(target) riserva(v,target.rn);
     } else {
-      target=findFreeRoom(prop,{type:v.type,floors:['3° Piano'],needBalcony:true,exclude:sugg(v.dayISO),dayISO:v.dayISO});
-      if(target) sugg(v.dayISO).add(target.rn);
+      target=findFreeRoom(prop,{type:v.type,floors:['3° Piano'],needBalcony:true,excludeDays:sugg,dayISO:v.dayISO,nights:v.nights});
+      if(target) riserva(v,target.rn);
     }
     targets[v.key]=target;
   });
@@ -5456,7 +5478,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-04.4';
+const APP_VERSIONE='2026-12-04.5';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
@@ -5724,7 +5746,7 @@ function forecast(n){
     if(res.length){
       // dati veri da Slope: gli arrivi del giorno sono quelli con quella data di arrivo
       const iso=isoLocal(dt);
-      days.push({date:dt,list:res.filter(r=>r.cin===iso).map(r=>({rn:r.rn,guest:r.guest,type:r.type,nights:r.nights,pax:r.pax,config:r.config||''}))});
+      days.push({date:dt,list:res.filter(r=>r.cin===iso).map(r=>({rn:r.rn,guest:r.guest,type:r.type,nights:r.nights,pax:r.pax,config:r.config||'',orderId:r.orderId||'',cin:r.cin,cout:r.cout}))});
     } else {
       const base=DEMO[prop].arrivi;
       const n=Math.max(1, base.length-(i%3));   // variazione demo del numero arrivi
