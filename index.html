@@ -1779,10 +1779,10 @@ function staffLocFor(prop){ const o=STAFF_LOC[prop]||{}; const now=Date.now();
   return Object.keys(o).filter(k=>o[k]&&o[k].t&&(now-o[k].t)<STAFF_LOC_MAX)
     .map(k=>({name:o[k].name||k,rn:o[k].rn,t:o[k].t,stato:o[k].stato||'in'})).sort((a,b)=>b.t-a.t); }
 function logClean(prop,rn,kind,type,sec,by){ if(!kind)return; if(sec<3||sec>3*3600)return; cleanLogPush(prop,{id:Date.now()+'_'+rn,rn,type:type||'-',kind,sec,by:by||'',day:isoLocale(new Date())}); }
-/* PAUSE: una stanza iniziata si puo' fermare (manutenzione, ospite in camera,
-   altro) e riprendere. Il tempo in pausa non conta. La segnalazione di un
-   guasto mentre si pulisce mette in pausa da sola; la riparazione confermata
-   la riprende. */
+/* PAUSE: nessun bottone per le ragazze (non devono sentirsi osservate,
+   decisione della direzione 4/12/2026). La pausa e' solo automatica: la
+   segnalazione di un guasto mentre si pulisce la apre, la riparazione
+   confermata la chiude. Il tempo in pausa non conta. */
 function cleanPausa(prop,rn,why){
   const st=CLEAN_START[prop]&&CLEAN_START[prop][rn]; if(!st) return;
   const pz=(st.pause||[]).slice(); if(pz.length&&!pz[pz.length-1].b) return;   // gia' in pausa
@@ -4117,7 +4117,7 @@ function openRoom(rn){
         <div style="margin-top:12px"><button class="maint-btn" onclick="reportMaintenance('${rn}')">🔧 ${t('maint_report')}</button></div>
         <label class="lost-btn cam-btn" style="margin-top:8px">👜 ${t('lost_report')}<input type="file" accept="image/*" capture="environment" class="cam-input" onchange="onLostPhoto(this,'${rn}')"></label>
         ${s.state==='ready'?`<div style="font-size:12px;color:var(--muted2);margin-top:12px">${t('ready_at',(s.by||''),(s.at||''))}</div>`:''}
-        ${(s.state!=='ready'&&CLEAN_START[SESSION.prop]&&CLEAN_START[SESSION.prop][rn])?`<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)"><div style="font-size:12px;color:var(--muted2);margin-bottom:6px">🧹 ${t('inwork_since',(CLEAN_START[SESSION.prop][rn].by||''))}</div>${SESSION.role==='piani'?(()=>{const pz=cleanInPausa(SESSION.prop,rn); return pz?`<div class="pz-on">⏸ ${t('pz_on',t('pz_'+pz.why),new Date(pz.a).toTimeString().slice(0,5))}</div><button class="pz-btn go" onclick="cleanPausaUI('${rn}')">▶ ${t('pz_resume')}</button>`:`<div class="pz-row"><span>⏸ ${t('pz_h')}</span><button class="pz-btn" onclick="cleanPausaUI('${rn}','manut')">🔧 ${t('pz_manut')}</button><button class="pz-btn" onclick="cleanPausaUI('${rn}','ospite')">🛎 ${t('pz_ospite')}</button><button class="pz-btn" onclick="cleanPausaUI('${rn}','altro')">⏳ ${t('pz_altro')}</button></div>`;})():''}<button class="undo" onclick="cleanStartReset('${SESSION.prop}','${rn}')">${t('inwork_reset')}</button></div>`:''}
+        ${(s.state!=='ready'&&CLEAN_START[SESSION.prop]&&CLEAN_START[SESSION.prop][rn])?`<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)"><div style="font-size:12px;color:var(--muted2);margin-bottom:6px">🧹 ${t('inwork_since',(CLEAN_START[SESSION.prop][rn].by||''))}</div><button class="undo" onclick="cleanStartReset('${SESSION.prop}','${rn}')">${t('inwork_reset')}</button></div>`:''}
       </div>
       <div class="ready-cta">${cta}</div>
     </div></div>`;
@@ -5454,7 +5454,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-04.2';
+const APP_VERSIONE='2026-12-04.3';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
