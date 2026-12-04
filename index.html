@@ -2313,6 +2313,46 @@ function planningViolations(prop){
       if(dopo>best){ load[from]+=c; load[to]-=c; if(c2){ load[to]+=c2; load[from]-=c2; } v.heldBack=true; v.target=null; }
       else best=dopo;
     });
+    /* PAREGGIO FRA LE TRE ZONE (1° piano, 2° piano, 3°+4°): scopo dichiarato
+       dalla direzione il 4/12/2026. Dopo le regole qui sopra, si spostano
+       altre prenotazioni dalla zona piu' carica alla piu' scarica, una alla
+       volta, finche' la differenza cala di almeno 10'. Vale anche fra 1° e 2°.
+       Dal 3°+4° si tolgono per primi i soggiorni brevi e le stanze con letti
+       separati o aggiunti (piu' minuti per notte); verso il 3°+4° vanno per
+       primi i soggiorni lunghi, nelle camere col balcone del 3°. Sempre:
+       camera libera per tutte le notti, balcone mantenuto, gruppi esclusi,
+       da domani a 5 giorni. */
+    const giaMosse=new Set(out.filter(v=>v.target||v.done).map(v=>v.key));
+    const mobili=allBookings.filter(b=>b.offset>=1&&b.offset<=5&&!giaMosse.has(b.key)&&!done[b.key]);
+    const perNotte=b=>staySecInWindow(b.type,b.config,b.dayISO,b.nights)/Math.max(1,b.nights||1);
+    for(let giro=0;giro<20;giro++){
+      const ord=zs.map(z=>z.name).sort((a,b)=>load[b]-load[a]);
+      const H=ord[0], L=ord[ord.length-1], prima=load[H]-load[L];
+      if(prima<600) break;
+      const zL=zs.find(z=>z.name===L), zH=zs.find(z=>z.name===H);
+      const versoAlto=zL.floors.some(isUpperFloor), daAlto=zH.floors.some(isUpperFloor);
+      let scelta=null;
+      mobili.forEach(b=>{
+        if(giaMosse.has(b.key)||zoneOf(b.floor)!==H) return;
+        const c=staySecInWindow(b.type,b.config,b.dayISO,b.nights); if(!c) return;
+        const balc=(b.balcony||isLongStay(b.nights))?true:undefined;
+        let piani=zL.floors;
+        if(versoAlto&&isLongStay(b.nights)) piani=zL.floors.filter(f=>f==='3° Piano').concat(zL.floors.filter(f=>f!=='3° Piano'));
+        let tgt=null; for(const f of piani){ tgt=findFreeRoom(prop,{type:b.type,floors:[f],dayISO:b.dayISO,nights:b.nights,needBalcony:balc,excludeDays:sugg}); if(tgt) break; }
+        if(!tgt) return;
+        load[H]-=c; load[L]+=c; const dopo=spread(); load[H]+=c; load[L]-=c;
+        // preferenze a parita' di risultato (scarto in blocchi da 5')
+        let pref=0;
+        if(daAlto) pref-=perNotte(b)/60 + (isShortStay(b.nights)?5:0);
+        if(versoAlto) pref-=(isLongStay(b.nights)?10:0)+(tgt.floor==='3° Piano'&&tgt.balcony?5:0);
+        const voto=Math.round(dopo/300)*1000+pref;
+        if(!scelta||voto<scelta.voto) scelta={b,tgt,c,dopo,voto};
+      });
+      if(!scelta||scelta.dopo>prima-600) break;
+      load[H]-=scelta.c; load[L]+=scelta.c; giaMosse.add(scelta.b.key); riserva(scelta.b,scelta.tgt.rn);
+      out.push({...scelta.b,kind:'balance',severity:'bassa',done:false,from:H,to:L,gapBefore:prima,
+        target:{rn:scelta.tgt.rn,floor:scelta.tgt.floor,balcony:!!scelta.tgt.balcony}});
+    }
   }
   out.tetrisSwaps=tetrisSwaps; // n. di coppie risolte per scambio diretto (usato da planningTetrisEffect)
   return out;
@@ -5478,7 +5518,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-04.5';
+const APP_VERSIONE='2026-12-04.6';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
