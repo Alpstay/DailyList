@@ -5518,7 +5518,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-04.6';
+const APP_VERSIONE='2026-12-04.7';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
@@ -6302,9 +6302,18 @@ function applyRest(prop,byZone,date){
   const off=[], on=[];
   zs.forEach(z=>{ const c=COLLAB.find(c=>c.role==='piani'&&c.prop===prop&&c.name===z.name);
     (isOffOn(c,date)?off:on).push(z.name); });
-  if(!off.length||!on.length) return byZone;
+  if(!off.length) return byZone;
+  /* La tornante gode dello stesso trattamento (direzione, 4/12/2026): nel
+     giorno libero di una titolare il suo piano lo fa la tornante, con lo
+     stesso carico e le stesse regole di pareggio. Il lavoro resta quindi
+     nella zona, non si scarica sulle colleghe. Solo se la tornante manca
+     (o e' libera anche lei, o copre gia' un'altra zona quel giorno) il
+     lavoro si divide fra chi e' in servizio, come prima. */
+  const torn=COLLAB.filter(c=>c.role==='piani'&&c.prop===prop&&c.tornante&&!isOffOn(c,date));
+  const scoperte=off.slice(torn.length);
+  if(!scoperte.length||!on.length) return byZone;
   const out=Object.assign({},byZone);
-  off.forEach(n=>{ const q=(out[n]||0)/on.length; out[n]=0; on.forEach(m=>out[m]=(out[m]||0)+q); });
+  scoperte.forEach(n=>{ const q=(out[n]||0)/on.length; out[n]=0; on.forEach(m=>out[m]=(out[m]||0)+q); });
   return out;
 }
 // Carico per zona sulla finestra, dai dati reali più gli spostamenti già eseguiti, giorno per giorno
