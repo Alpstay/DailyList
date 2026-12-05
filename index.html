@@ -1074,7 +1074,8 @@ function seedRooms(){
   add('saslong',291,'2° Piano','Quadrupla',true,true,false);
   add('saslong',292,'2° Piano','Quadrupla',true,true,false);
   [301,302,303,304,305,306,307,308,309,310,311,312,313,314].forEach(n=>add('saslong',n,'3° Piano',n%2===0?'Tripla':'Doppia',n<309,true,[310,312].includes(n)));
-  [401,402,403,404,405,406,407,408].forEach(n=>add('saslong',n,'4° Piano',n%2===0?'Tripla':'Doppia',false,true,false));
+  add('saslong',392,'3° Piano','',false,true,false);
+  [401,403,405,406,407,408].forEach(n=>add('saslong',n,'4° Piano',n%2===0?'Tripla':'Doppia',false,true,false));
   [[11,'Doppia'],[12,'Doppia'],[21,'Tripla'],[22,'Doppia'],[24,'Quadrupla']].forEach(([n,t])=>add('hartmann',n,'—',t,true,false,false));
   [[3,'Tripla'],[5,'Doppia'],[9,'Doppia']].forEach(([n,t])=>add('acadia',n,'—',t,true,true,false));
   return R;
@@ -1091,7 +1092,19 @@ function seedCollab(){ return [
   {pin:'3300',name:'Lavanderia',role:'lavanderia',prop:'*',lang:'it'},
 ]; }
 let ROOMS_DB=LS.get('abo_rooms',null)||seedRooms();
+if(stanzeSaslongFix(ROOMS_DB)) LS.set('abo_rooms',ROOMS_DB);
 let COLLAB=LS.get('abo_collab',null)||seedCollab();
+/* Anagrafica Saslong allineata al planning di Slope (5/12/2026): 51 stanze.
+   Al 4° piano 402 e 404 non esistono; al 3° c'e' la 392, che mancava.
+   Corregge una volta l'anagrafica condivisa, senza toccare il resto. */
+function stanzeSaslongFix(db){
+  const L=db&&db.saslong; if(!Array.isArray(L)) return false;
+  let ch=false;
+  const via=L.filter(r=>r.rn==='402'||r.rn==='404'); if(via.length){ db.saslong=L.filter(r=>r.rn!=='402'&&r.rn!=='404'); ch=true; }
+  if(!db.saslong.some(r=>r.rn==='392')){ db.saslong.push({rn:'392',floor:'3° Piano',type:'',balcony:false,bidet:true,comunicante:false,note:''}); ch=true; }
+  if(ch) db.saslong.sort((a,b)=>(parseInt(a.rn)||0)-(parseInt(b.rn)||0));
+  return ch;
+}
 const saveRooms=()=>{ LS.set('abo_rooms',ROOMS_DB); if(fdb){try{fdb.ref('console/rooms').set(ROOMS_DB);}catch(e){}} };
 const saveCollab=()=>{ LS.set('abo_collab',COLLAB); if(fdb){try{fdb.ref('console/collab').set(COLLAB);}catch(e){}} };
 let SETTINGS=LS.get('abo_settings',null)||{saslong:{prepCastle:'292',prepExtra:'103',dayNote:'Buongiorno ragazze! 🌸 Grazie per la cura che mettete in ogni stanza. Buona giornata!'},hartmann:{},acadia:{}};
@@ -2486,7 +2499,7 @@ function initFirebase(){ try{ if(!firebaseApp())return false; fdb=firebase.datab
   // Anagrafica stanze e collaboratori: condivise tra i dispositivi. Se il database è ancora vuoto su questi
   // percorsi (primo collegamento), lo si "semina" con i dati locali attuali; da quel momento chi modifica da
   // un dispositivo (es. Backoffice) aggiorna tutti gli altri.
-  fdb.ref('console/rooms').on('value',snap=>{ const v=snap.val(); if(v){ ROOMS_DB=v; if(SESSION.role)renderModule(); } });
+  fdb.ref('console/rooms').on('value',snap=>{ const v=snap.val(); if(v){ ROOMS_DB=v; if(stanzeSaslongFix(ROOMS_DB)) saveRooms(); if(SESSION.role)renderModule(); } });
   fdb.ref('console/collab').on('value',snap=>{ const v=snap.val(); if(v){ COLLAB=v; if(SESSION.role)renderModule(); } });
   fdb.ref('console/manut').on('value',snap=>{ const v=snap.val(); if(v){ MANUT=v; if(SESSION.role)renderModule(); } });
   // Compiti di base e check list: le scrive la Direzione, le leggono tutte.
@@ -5764,7 +5777,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-05.3';
+const APP_VERSIONE='2026-12-05.4';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
