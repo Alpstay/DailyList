@@ -1072,7 +1072,6 @@ function seedRooms(){
   [101,102,103,104,105,106,107,108,109,110,111,112,113,114].forEach(n=>add('saslong',n,'1° Piano',n===112?'Quadrupla':(n%2===0?'Tripla':'Doppia'),true,true,[110,112].includes(n)));
   [201,202,203,204,205,206,207,208,209,210,211,212,213,214].forEach(n=>add('saslong',n,'2° Piano',n%2===0?'Tripla':'Doppia',true,true,[210,212].includes(n)));
   add('saslong',291,'2° Piano','Quadrupla',true,true,false);
-  add('saslong',292,'2° Piano','Quadrupla',true,true,false);
   [301,302,303,304,305,306,307,308,309,310,311,312,313,314].forEach(n=>add('saslong',n,'3° Piano',n%2===0?'Tripla':'Doppia',n<309,true,[310,312].includes(n)));
   [401,403,405,406,407,408].forEach(n=>add('saslong',n,'4° Piano',n%2===0?'Tripla':'Doppia',false,true,false));
   [[11,'Doppia'],[12,'Doppia'],[21,'Tripla'],[22,'Doppia'],[24,'Quadrupla']].forEach(([n,t])=>add('hartmann',n,'—',t,true,false,false));
@@ -1095,12 +1094,13 @@ if(stanzeSaslongFix(ROOMS_DB)) LS.set('abo_rooms',ROOMS_DB);
 let COLLAB=LS.get('abo_collab',null)||seedCollab();
 /* Anagrafica Saslong allineata al planning di Slope (5/12/2026): 51 stanze.
    Al 4° piano 402 e 404 non esistono. La 392 esiste in Slope ma non e' per
-   gli ospiti: ci dorme un collaboratore, quindi qui non compare (50 stanze).
+   gli ospiti: ci dorme un collaboratore. La 292 e' l'office dei piani.
+   Nessuna delle due compare qui (49 stanze ospiti).
    Corregge una volta l'anagrafica condivisa, senza toccare il resto. */
 function stanzeSaslongFix(db){
   const L=db&&db.saslong; if(!Array.isArray(L)) return false;
   let ch=false;
-  const NO=['402','404','392']; if(L.some(r=>NO.includes(String(r.rn)))){ db.saslong=L.filter(r=>!NO.includes(String(r.rn))); ch=true; }
+  const NO=['402','404','392','292']; if(L.some(r=>NO.includes(String(r.rn)))){ db.saslong=L.filter(r=>!NO.includes(String(r.rn))); ch=true; }
   if(ch) db.saslong.sort((a,b)=>(parseInt(a.rn)||0)-(parseInt(b.rn)||0));
   return ch;
 }
@@ -5776,7 +5776,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-05.5';
+const APP_VERSIONE='2026-12-05.6';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
