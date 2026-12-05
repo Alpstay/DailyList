@@ -5340,6 +5340,13 @@ function applySlopeData(){
   });
   // 4) correzione manuale della reception: l'ospite in partenza resta un'altra notte
   try{ prolungheApplica(oggi); }catch(e){}
+  // 5) Letti mancanti: qualunque sia la fonte (La Scatola, file di Slope
+  // incollato, piano del giorno), un arrivo o una fermata senza disposizione
+  // prende quella delle persone, non quella del tipo di stanza. Una tripla con
+  // 2 persone e' un matrimoniale, non matrimoniale + letto aggiunto.
+  try{ Object.keys(DEMO).forEach(pp=>{ const d=DEMO[pp]; if(!d) return;
+    [...(d.arrivi||[]),...(d.soggiorno||[])].forEach(x=>{ if(x&&!x.config){ const g=lettiDaPersone(Number(x.pax)||0); if(g){ x.config=g; x.cfgGuess=true; } } });
+  }); }catch(e){}
 }
 /* SI FERMA UN'ALTRA NOTTE (4/12/2026): il giorno della partenza l'ospite
    decide di restare. Finche' Slope non lo registra, la reception lo segna
@@ -5778,7 +5785,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-05.7';
+const APP_VERSIONE='2026-12-05.8';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
@@ -6139,6 +6146,7 @@ function bedPrepBlock(prop,rn){
    di stanza. E' una deduzione, non un dato: va detto, o si sale con le
    lenzuola sbagliate convinte di avere l'informazione giusta. */
 function bedGuessWarn(x){
+  if(x&&x.config&&x.cfgGuess) return `<div class="bp-warn">⚠️ ${t('cfg_guess')}</div>`;
   return (x&&x.config)?'':`<div class="bp-warn">⚠️ ${t('bp_guess')}</div>`;
 }
 // Stanze che stanotte non sono occupate: nessun arrivo e nessuno che resta.
