@@ -2646,7 +2646,10 @@ function initFirebase(){ try{ if(!firebaseApp())return false; fdb=firebase.datab
   // suo telefono. Qui diventano di tutti, come stanze e collaboratori.
   fdb.ref('console/settings').on('value',snap=>{ const v=snap.val(); if(v){ SETTINGS=settingsNorm(v); LS.set('abo_settings',SETTINGS); if(SESSION.role)renderModule(); } });
   // bacheca LIVE condivisa: l'avviso scritto in reception arriva subito ai piani
-  fdb.ref('console/ticker').on('value',snap=>{ const v=snap.val(); if(v){ TICKER=Array.isArray(v)?v.filter(Boolean):Object.keys(v).map(k=>v[k]); LS.set('abo_ticker',TICKER); if(SESSION.role)renderModule(); } });
+  fdb.ref('console/ticker').on('value',snap=>{ const v=snap.val(); TICKER=v?(Array.isArray(v)?v.filter(Boolean):Object.keys(v).map(k=>v[k])):[]; LS.set('abo_ticker',TICKER); if(SESSION.role)renderModule(); });
+  // Pulizia del live ticker chiesta dalla direzione il 6/12/2026: una volta
+  // sola per tutti i telefoni (il primo che apre la versione nuova svuota).
+  try{ fdb.ref('console/tickerpulizia').transaction(cur=>cur===TICKER_PULIZIA?undefined:TICKER_PULIZIA,(err,ok)=>{ if(!err&&ok){ TICKER=[]; LS.set('abo_ticker',TICKER); fdb.ref('console/ticker').set(null); if(SESSION.role)renderModule(); } }); }catch(e){}
   fdb.ref('console/manut').once('value').then(snap=>{ if(!snap.val()) fdb.ref('console/manut').set(MANUT); }).catch(()=>{});
   // NB: il controllo "semina se vuoto" guarda console/rooms e console/collab (dove si legge/scrive
   // davvero) — guardare i vecchi percorsi rooms/collab (sempre vuoti) avrebbe sovrascritto ad ogni
@@ -2820,7 +2823,9 @@ function balconyAlert(prop,arr){ if(!arr||!arr.wantBalcony)return false; const r
    deve comparire sul telefono delle ragazze, e restare lì dopo un ricarico della pagina. Perciò
    viene salvato in locale E sincronizzato come gli altri dati (manutenzione, posizioni, stanze).
    Gli id sono univoci per dispositivo: due telefoni che scrivono insieme non si sovrascrivono. */
+const TICKER_PULIZIA='2026-12-06a';
 let TICKER=LS.get('abo_ticker',null)||[];
+if(LS.get('abo_ticker_pulizia','')!==TICKER_PULIZIA){ TICKER=[]; LS.set('abo_ticker',TICKER); LS.set('abo_ticker_pulizia',TICKER_PULIZIA); }
 const newTid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const saveTicker=()=>{
   if(TICKER.length>60) TICKER=TICKER.slice(0,60);
@@ -5929,7 +5934,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-06.4';
+const APP_VERSIONE='2026-12-06.5';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
