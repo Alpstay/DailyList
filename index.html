@@ -3100,12 +3100,12 @@ function viewReception(){
     inner=`<div class="sec-row"><h2 class="sec">${t(RECDAY===0?'arr_h':'arr_h_day')}</h2><button class="printbtn" onclick="printList('arrivi')">${t('pr_print')}</button></div>${recDateBar()}`+
       (arrDay.length?arrDay.map(a=>{
         const st=roomStatus(a.rn);
-        return `<div class="movecard"><div class="rn">${a.rn}</div><div class="body"><div class="guest">${vXXX(a.guest,"Nominativo dell'ospite: non incluso nell'importazione dalla Scatola")}</div><div class="meta">${a.type} · ${a.pax} ${t('pax')}</div>${bedArrLine(a)}<div class="chips">${attChips(arrAtts(a))||(a.scatola||!a.note?XXX('Tag e note di prenotazione: non esposti da La Scatola'):'<span class="chip">'+t('no_att')+'</span>')}</div>${balconyAlert(SESSION.prop,a)?'<div class="bal-alert">🪟 '+t('bal_alert')+'</div>':''}${a.note?`<div class="movenote">📝 ${a.note}</div>`:''}</div><div class="right"><div class="time">${a.time}</div><div style="margin-top:8px">${statusPill(st,a.rn)}</div></div></div>`;
+        return `<div class="movecard"><div class="rn">${a.rn}</div><div class="body"><div class="guest">${nomeOspite(a.guest)}</div><div class="meta">${a.type} · ${a.pax} ${t('pax')}</div>${bedArrLine(a)}<div class="chips">${attChips(arrAtts(a))||(a.scatola||!a.note?XXX('Tag e note di prenotazione: non esposti da La Scatola'):'<span class="chip">'+t('no_att')+'</span>')}</div>${balconyAlert(SESSION.prop,a)?'<div class="bal-alert">🪟 '+t('bal_alert')+'</div>':''}${a.note?`<div class="movenote">📝 ${a.note}</div>`:''}</div><div class="right"><div class="time">${a.time}</div><div style="margin-top:8px">${statusPill(st,a.rn)}</div></div></div>`;
       }).join(''):`<div class="empty">${t('none_arr')}</div>`);
   } else if(RECTAB==='partenze'){
     inner=`<div class="sec-row"><h2 class="sec">${t(RECDAY===0?'dep_h':'dep_h_day')}</h2><button class="printbtn" onclick="printList('partenze')">${t('pr_print')}</button></div>${recDateBar()}`+
-      (depDay.length?depDay.map(p=>`<div class="movecard"><div class="rn">${p.rn}</div><div class="body"><div class="guest">${vXXX(p.guest,"Nominativo dell'ospite: non incluso nell'importazione dalla Scatola")}</div><div class="meta">${p.type}</div><div class="chips">${p.checkout?'<span class="chip ok">'+t('co_done')+(oraDa(p.outAt)?' · '+oraDa(p.outAt):'')+'</span><span class="chip ok">'+t('dep_free_chip')+'</span>'+(p.manuale?'<button class="chip undo-co" onclick="annullaUscita(\''+p.rn+'\')">'+t('co_undo')+'</button>':''):(p.coUnknown?'<span class="chip">'+XXX('Stato di check-out: non esposto da La Scatola')+' '+t('co_unknown')+'</span>':'<span class="chip warn">'+t('co_todo')+'</span>')+(RECDAY===0?'<button class="chip co-btn" onclick="segnaUscita(\''+p.rn+'\')">'+t('co_mark')+'</button><button class="chip pl-btn" onclick="prolungaSegna(\''+p.rn+'\')">'+t('pl_btn')+'</button>':'')}${p.balance>0?'<span class="chip crit">💶 '+t('pr_balance')+': '+fmtEur(p.balance)+'</span>':(p.balUnknown?'<span class="chip">💶 saldo non disponibile</span>':'<span class="chip ok">💶 '+t('pr_paid')+'</span>')}</div>${p.note?`<div class="movenote">📝 ${p.note}</div>`:''}</div></div>`).join(''):`<div class="empty">${t('none_dep')}</div>`)+
-      (RECDAY===0?((DEMO[SESSION.prop]||{}).prolunghe||[]).map(p=>`<div class="movecard pl-card"><div class="rn">${p.rn}</div><div class="body"><div class="guest">${vXXX(p.guest,'')}</div><div class="meta">${p.type||''}</div><div class="chips"><span class="chip info">${t('pl_chip',escHtml(p.prolunga.by||''),p.prolunga.at||'')}</span><button class="chip undo-co" onclick="prolungaAnnulla('${p.rn}')">${t('pl_undo')}</button></div></div></div>`).join(''):'');
+      (depDay.length?depDay.map(p=>`<div class="movecard"><div class="rn">${p.rn}</div><div class="body"><div class="guest">${nomeOspite(p.guest)}</div><div class="meta">${p.type}</div><div class="chips">${p.checkout?'<span class="chip ok">'+t('co_done')+(oraDa(p.outAt)?' · '+oraDa(p.outAt):'')+'</span><span class="chip ok">'+t('dep_free_chip')+'</span>'+(p.manuale?'<button class="chip undo-co" onclick="annullaUscita(\''+p.rn+'\')">'+t('co_undo')+'</button>':''):(p.coUnknown?'<span class="chip">'+XXX('Stato di check-out: non esposto da La Scatola')+' '+t('co_unknown')+'</span>':'<span class="chip warn">'+t('co_todo')+'</span>')+(RECDAY===0?'<button class="chip co-btn" onclick="segnaUscita(\''+p.rn+'\')">'+t('co_mark')+'</button><button class="chip pl-btn" onclick="prolungaSegna(\''+p.rn+'\')">'+t('pl_btn')+'</button>':'')}${p.balance>0?'<span class="chip crit">💶 '+t('pr_balance')+': '+fmtEur(p.balance)+'</span>':(p.balUnknown?'<span class="chip">💶 saldo non disponibile</span>':'<span class="chip ok">💶 '+t('pr_paid')+'</span>')}</div>${p.note?`<div class="movenote">📝 ${p.note}</div>`:''}</div></div>`).join(''):`<div class="empty">${t('none_dep')}</div>`)+
+      (RECDAY===0?((DEMO[SESSION.prop]||{}).prolunghe||[]).map(p=>`<div class="movecard pl-card"><div class="rn">${p.rn}</div><div class="body"><div class="guest">${nomeOspite(p.guest)}</div><div class="meta">${p.type||''}</div><div class="chips"><span class="chip info">${t('pl_chip',escHtml(p.prolunga.by||''),p.prolunga.at||'')}</span><button class="chip undo-co" onclick="prolungaAnnulla('${p.rn}')">${t('pl_undo')}</button></div></div></div>`).join(''):'');
   } else if(RECTAB==='camere'){
     // stato camere: unione stanze arrivi+partenze
     const rns=[...new Set([...d.arrivi.map(a=>a.rn),...d.partenze.map(p=>p.rn)])].sort((a,b)=>(parseInt(a)||0)-(parseInt(b)||0));
@@ -3190,7 +3190,7 @@ function printList(kind){
   if(kind==='arrivi'){
     title=t(RECDAY===0?'arr_h':'arr_h_day');
     head=['#',t('th_name'),t('pax'),t('th_cfg'),t('pr_note')];
-    body=dayArrivi(prop,RECDAY).slice().sort((a,b)=>(parseInt(a.rn)||0)-(parseInt(b.rn)||0)).map(a=>[a.rn,a.guest||'XXX',(a.time||'XXX')+' · '+a.pax,a.config||'XXX',a.note||'']);
+    body=dayArrivi(prop,RECDAY).slice().sort((a,b)=>(parseInt(a.rn)||0)-(parseInt(b.rn)||0)).map(a=>[a.rn,a.guest||'',(a.time||'XXX')+' · '+a.pax,a.config||'XXX',a.note||'']);
   } else {
     title=t(RECDAY===0?'dep_h':'dep_h_day');
     head=['#',t('th_name'),t('pr_status'),t('pr_balance'),t('pr_note')];
@@ -5590,6 +5590,11 @@ const SCATOLA={
 // Dato che La Scatola non fornisce: si segna con XXX rosso invece di lasciare
 // un vuoto o, peggio, di affermare qualcosa che non si sa.
 function XXX(motivo){ return '<span class="xxx" title="'+String(motivo||'').replace(/"/g,'&quot;')+'">XXX</span>'; }
+/* Nome ospite in arrivi e partenze della reception (6/12/2026): se La Scatola
+   non lo passa (ospite non ancora registrato al check-in) si lascia vuoto
+   invece del XXX rosso, che creava incertezza. Temporaneo: per riavere il
+   segnale basta rimettere vXXX al posto di nomeOspite. */
+function nomeOspite(v){ const x=String(v==null?'':v).trim(); return (x&&x!=='\u2014'&&x!=='-')?v:''; }
 function vXXX(valore,motivo){
   const v=(valore==null?'':String(valore)).trim();
   return (v&&v!=='\u2014'&&v!=='-')?valore:XXX(motivo);
@@ -5866,7 +5871,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-06.1';
+const APP_VERSIONE='2026-12-06.2';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
