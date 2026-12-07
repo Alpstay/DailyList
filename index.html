@@ -979,10 +979,12 @@ table.data .rn{font-family:var(--display);font-weight:700}
 @media (min-width:1000px){
   body.role-rec main{max-width:1680px;padding-left:18px;padding-right:18px}
   body.role-rec .topbar .row{max-width:1680px}
-  .rec-pc{display:grid;grid-template-columns:190px minmax(0,1fr);gap:20px;align-items:start}
+  .rec-pc{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start}
   .rec-side{position:sticky;top:64px}
   .rec-side .tabs{flex-direction:column;border-bottom:none;margin:0;gap:3px;overflow:visible}
-  .rec-side .tab{display:flex;align-items:center;justify-content:space-between;text-align:left;border-bottom:none;border-left:4px solid transparent;border-radius:8px;padding:11px 12px;font-size:15px;color:var(--muted)}
+  .rec-side .tab{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;border-bottom:none;border-left:5px solid transparent;border-radius:10px;padding:14px 14px;font-size:20px;font-weight:700;color:#4a514c}
+  .rec-side .tab .n{font-size:16px;min-width:30px;text-align:center;padding:2px 8px;border-radius:999px;background:var(--paper);color:var(--ink);overflow:visible}
+  .rec-side .tab .n.hot{background:#e8a33d;color:#fff}
   .rec-side .tab:hover{background:var(--paper)}
   .rec-side .tab.on{border-left-color:var(--acc);background:var(--paper);color:var(--ink)}
   .rec-side .tab-wa{margin-top:14px;font-size:13px}
@@ -3190,7 +3192,6 @@ function viewReception(){
     <button class="tab ${RECTAB==='partenze'?'on':''}" onclick="setRecTab('partenze')">${t('tab_dep')}<span class="n">${depDay.length}</span></button>
     <button class="tab ${RECTAB==='chiavi'?'on':''}" onclick="setRecTab('chiavi')">${t('tab_keys')}</button>
     <button class="tab ${RECTAB==='letti'?'on':''}" onclick="setRecTab('letti')">${t('tab_beds')}${(function(){const n=bedRichiesteAperte(SESSION.prop).length;return n?`<span class="n hot">${n}</span>`:'';})()}</button>
-    <button class="tab tab-wa" onclick="sendAppLink()" title="${t('app_link_btn')}">${t('tab_send_app')}</button>
   </div>`;
   let inner='';
   if(RECTAB==='arrivi'){
@@ -5973,7 +5974,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-07.2';
+const APP_VERSIONE='2026-12-07.3';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
