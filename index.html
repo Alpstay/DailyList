@@ -967,6 +967,9 @@ table.data .rn{font-family:var(--display);font-weight:700}
 .ls-help{font-size:12px;color:var(--muted);line-height:1.4}
 .ls-ok{margin-top:8px;font-size:13px;color:#1f5e33;font-weight:600}
 .ls-left{margin-top:8px;font-size:13px;color:#8a5a00}
+.rg-piano{margin:0 0 10px}
+.rgp-h{display:flex;align-items:center;gap:6px;font-family:var(--display);font-weight:800;font-size:15px;margin:0 0 5px;color:var(--ink)}
+.rgp-n{display:inline-block;min-width:22px;text-align:center;font-size:12px;font-weight:700;padding:1px 7px;border-radius:999px;border:1px solid}
 .rg-sep{margin:14px 0 6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted2)}
 .lc-ov{position:fixed;inset:0;background:rgba(20,25,22,.55);z-index:9999;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 10px}
 .lc-box{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px 16px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
@@ -990,7 +993,7 @@ table.data .rn{font-family:var(--display);font-weight:700}
   .rec-side .tab-wa{margin-top:14px;font-size:13px}
   .rec-dash{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
   .rd-side>*{margin-top:0;margin-bottom:12px}
-  .rd-main .rooms-grid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:5px}
+  .rd-main .rooms-grid{grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:5px}
   .rd-main .rg-c{min-height:68px;padding:6px 4px;border-width:2px}
   .rd-main .rg-c .n{font-size:22px}
   .rd-main .rg-k{font-size:10.5px}
@@ -4295,7 +4298,13 @@ function recRoomsGrid(d){
     return `<div class="rg-c rg-${x.col}${x.blink?' rg-blink':''}">${flags?`<span class="rc-flags">${flags}</span>`:''}<div class="n">${r}</div>${x.kind?`<div class="rg-k">${x.kind}</div>`:''}${x.col==='grey'?'':`<div class="rg-s">${x.lab}</div>`}${sotto?`<div class="rc-at">${sotto}</div>`:''}</div>`;
   };
   const leg=`<div class="rg-leg"><span class="rg-dot rg-red"></span>${t('rg_l_red')} <b>${cnt.red}</b><span class="rg-dot rg-yellow"></span>${t('st_inwork')} <b>${cnt.yellow}</b><span class="rg-dot rg-green"></span>${t('rg_l_green')} <b>${cnt.green}</b><span class="rg-dot rg-grey"></span>${t('rg_empty')} <b>${cnt.grey}</b></div>`;
-  return `${leg}<div class="rooms-grid">${lavoro.map(cella).join('')}</div>${vuote.length?`<div class="rg-sep">${t('rg_empty_h')}</div><div class="rooms-grid rg-vuote">${vuote.map(cella).join('')}</div>`:''}`;
+  // Piano per piano (7/12/2026): una riga per piano, con i conteggi del piano.
+  const piani={}; lavoro.forEach(c=>{ const p=pianoStanza(c.r); (piani[p]=piani[p]||[]).push(c); });
+  const ordP=Object.keys(piani).sort((a,b)=>(parseInt(a)||99)-(parseInt(b)||99));
+  const blocchi=ordP.map(p=>{ const L=piani[p], n={red:0,yellow:0,green:0}; L.forEach(c=>n[c.x.col]++);
+    const mini=`${n.red?`<span class="rgp-n rg-red">${n.red}</span>`:''}${n.yellow?`<span class="rgp-n rg-yellow">${n.yellow}</span>`:''}${n.green?`<span class="rgp-n rg-green">${n.green}</span>`:''}`;
+    return `<div class="rg-piano"><div class="rgp-h">${escHtml(p)} ${mini}</div><div class="rooms-grid">${L.map(cella).join('')}</div></div>`; }).join('');
+  return `${leg}${blocchi}${vuote.length?`<div class="rg-sep">${t('rg_empty_h')}</div><div class="rooms-grid rg-vuote">${vuote.map(cella).join('')}</div>`:''}`;
 }
 function roomStatus(rn){ return (ROOMSTATUS[SESSION.prop]&&ROOMSTATUS[SESSION.prop][rn])||{state:'todo'}; }
 function roomState(s,rn){
@@ -5974,7 +5983,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-07.5';
+const APP_VERSIONE='2026-12-07.6';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
