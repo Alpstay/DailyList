@@ -970,6 +970,8 @@ table.data .rn{font-family:var(--display);font-weight:700}
 .rg-piano{margin:0 0 10px}
 .rgp-h{display:flex;align-items:center;gap:6px;font-family:var(--display);font-weight:800;font-size:15px;margin:0 0 5px;color:var(--ink)}
 .rgp-n{display:inline-block;min-width:22px;text-align:center;font-size:12px;font-weight:700;padding:1px 7px;border-radius:999px;border:1px solid}
+.rg-beds{margin:2px 0 1px;line-height:0}
+.bedicons.xs{gap:3px}.bedicons.xs .bedic{height:19px}.bedicons.xs .bedic.tall{height:21px}
 .rg-sep{margin:14px 0 6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted2)}
 .lc-ov{position:fixed;inset:0;background:rgba(20,25,22,.55);z-index:9999;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 10px}
 .lc-box{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px 16px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
@@ -4291,11 +4293,21 @@ function recRoomsGrid(d){
   // che mostrare 50 stanze grigie e far credere che l'albergo sia vuoto.
   if(!lavoro.length&&!((SLOPE_RES[prop]||[]).length)) return `<div class="rg-nodata">⚠️ ${t('rg_nodata')}</div>`;
   const cnt={red:0,yellow:0,green:0,grey:vuote.length}; lavoro.forEach(c=>cnt[c.x.col]++);
+  // Letti in miniatura (7/12/2026): quello che la ragazza prepara.
+  const lettiMini=r=>{
+    const arr=d.arrivi.find(a=>a.rn===r), stay=(d.soggiorno||[]).find(a=>a.rn===r), dep=d.partenze.find(a=>a.rn===r);
+    let cfg='',ty='';
+    if(arr){ const ov=bedArrGet(prop,r); cfg=ov?ov.cfg:arr.config; ty=ov?'':arr.type; }
+    else if(stay){ cfg=stay.config; ty=stay.type; }
+    else if(dep){ cfg=bedPlanCfg(prop,r); }
+    else return '';
+    return `<div class="rg-beds">${bedIcons(cfg,ty,'xs')}</div>`;
+  };
   const cella=({r,x})=>{
     const dog=x.arr&&hasDog(x.arr), bal=x.arr&&balconyAlert(prop,x.arr);
     const flags=`${x.mq?'<span title="'+t('maint_chip')+'">🔧</span>':''}${dog?'<span>🐕</span>':''}${bal?'<span>🪟</span>':''}`;
     const sotto=x.s&&x.s.at?`${escHtml(x.s.by||'')} ${x.s.at}`:(x.cs&&x.cs.by?`${escHtml(x.cs.by)} ${new Date(x.cs.t).toTimeString().slice(0,5)}`:'');
-    return `<div class="rg-c rg-${x.col}${x.blink?' rg-blink':''}">${flags?`<span class="rc-flags">${flags}</span>`:''}<div class="n">${r}</div>${x.kind?`<div class="rg-k">${x.kind}</div>`:''}${x.col==='grey'?'':`<div class="rg-s">${x.lab}</div>`}${sotto?`<div class="rc-at">${sotto}</div>`:''}</div>`;
+    return `<div class="rg-c rg-${x.col}${x.blink?' rg-blink':''}">${flags?`<span class="rc-flags">${flags}</span>`:''}<div class="n">${r}</div>${x.col==='grey'?'':lettiMini(r)}${x.kind?`<div class="rg-k">${x.kind}</div>`:''}${x.col==='grey'?'':`<div class="rg-s">${x.lab}</div>`}${sotto?`<div class="rc-at">${sotto}</div>`:''}</div>`;
   };
   const leg=`<div class="rg-leg"><span class="rg-dot rg-red"></span>${t('rg_l_red')} <b>${cnt.red}</b><span class="rg-dot rg-yellow"></span>${t('st_inwork')} <b>${cnt.yellow}</b><span class="rg-dot rg-green"></span>${t('rg_l_green')} <b>${cnt.green}</b><span class="rg-dot rg-grey"></span>${t('rg_empty')} <b>${cnt.grey}</b></div>`;
   // Piano per piano (7/12/2026): una riga per piano, con i conteggi del piano.
@@ -5983,7 +5995,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-07.6';
+const APP_VERSIONE='2026-12-07.7';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
