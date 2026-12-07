@@ -3431,6 +3431,7 @@ function setRecTab(t){ if(t!=='letti') BP_SUGG=null; RECTAB=t; renderModule(); }
    funzioni ma ne usa una per volta, e tenerle tutte aperte riempiva lo schermo
    di campi vuoti. Chiuse, il riquadro e' una riga. */
 var RA_TAB='';
+if(typeof RA_TAB!=='undefined'&&RA_TAB==='chi') RA_TAB='';
 function raTab(k){ RA_TAB=(RA_TAB===k?'':k); renderModule();   // la posizione la tiene renderModule
   // il campo giusto gia' pronto sotto le dita: una digitazione in meno
   setTimeout(function(){ const f={msg:'recMsg',guasto:'rfRoom',lost:'lfRoom'}[k];
@@ -3439,7 +3440,7 @@ function raTab(k){ RA_TAB=(RA_TAB===k?'':k); renderModule();   // la posizione l
 function raBarra(d){
   const n=(d&&d.cambi&&d.cambi.length)||0;
   const voci=[
-    ['chi',   '💬', t('staff_contact_h'), 0],
+    // 'chi' (Contatta una collaboratrice) tolto dalla reception il 7/12/2026
     ['msg',   '📢', t('act_notify'),      0],
     ['cambio','🔀', t('act_roomchange'),  n],   // col numero: un cambio stanza non si scopre per caso
     ['guasto','🔧', t('act_fault'),       0],
@@ -5974,7 +5975,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-07.3';
+const APP_VERSIONE='2026-12-07.4';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
