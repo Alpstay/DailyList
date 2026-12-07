@@ -1781,6 +1781,7 @@ function lettiSlopeCarica(){
   const oggi=scatolaOggi(); Object.keys(LETTI_SLOPE[prop]).forEach(k=>{ if(k<oggi) delete LETTI_SLOPE[prop][k]; });
   LS.set('abo_lettislope',LETTI_SLOPE);
   if(fdb){ try{ fdb.ref('console/lettislope/'+prop).set(LETTI_SLOPE[prop]); }catch(e){ alert(t('ls_fb_err')); } }
+  PANEL_OPEN.lettislope=false;   // caricato: si richiude
   rinfrescaElenchi(); renderModule();
 }
 function lettiSlopeGiornoDefault(){ const o=scatolaOggi(); return aiutoOra()>=14?scatolaPiuGiorni(o,1):o; }
@@ -3561,11 +3562,14 @@ function planningZoneSummary(prop){
 /* I pannelli della reception si aprono e si chiudono come un menu, con la freccia. La scelta
    resta salvata per dispositivo: chi tiene chiuso "Pareggia il lavoro" se lo ritrova chiuso. */
 let PANEL_OPEN=LS.get('abo_panelopen',null)||{};
+delete PANEL_OPEN.lettislope;   // a ogni apertura dell'app riparte chiuso
 let PLANDAY=null;   // null = tutti i 14 giorni; altrimenti l'offset del giorno scelto
 function setPlanDay(o){ PLANDAY=(PLANDAY===o)?null:o; renderModule(); }
 function panelToggle(id,el){ PANEL_OPEN[id]=!!el.open; LS.set('abo_panelopen',PANEL_OPEN); }
+const PANEL_CHIUSI=['lettislope'];
 function recPanel(id,title,body,note){
-  const open=PANEL_OPEN[id]!==false;   // aperti salvo scelta contraria
+  // aperti salvo scelta contraria; quelli in PANEL_CHIUSI partono chiusi (7/12/2026)
+  const open=PANEL_CHIUSI.includes(id)?PANEL_OPEN[id]===true:PANEL_OPEN[id]!==false;
   return `<details class="rec-actions rp" id="rp-${id}" ${open?'open':''} ontoggle="panelToggle('${id}',this)"><summary class="rp-sum">${title}${note?`<span class="rp-note">${note}</span>`:''}</summary><div class="rp-body">${body}</div></details>`;
 }
 /* Pannello della reception: le richieste eseguite, chi le ha fatte, a che ora.
@@ -5969,7 +5973,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-07.1';
+const APP_VERSIONE='2026-12-07.2';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
