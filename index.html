@@ -1824,7 +1824,7 @@ function prepStd(prop,rn){
 }
 // Le disposizioni che la reception puo' chiedere. Le etichette arrivano da
 // bedName, quindi sono gia' tradotte nelle quattro lingue.
-const PREP_SCELTE=['1 matrimoniale','2 singoli','1 matrimoniale 1 singolo','3 singoli','1 matrimoniale 1 castello','2 a castello','1 singolo'];
+const PREP_SCELTE=['1 matrimoniale','2 singoli','1 matrimoniale 1 singolo','3 singoli','1 matrimoniale 1 castello','1 castello 2 singoli','2 a castello','1 singolo'];
 let BEDPLAN=LS.get('abo_bedplan',null)||{saslong:{},hartmann:{},acadia:{}}; // rn -> {cfg,by,at,giorno}
 function bedPlanSet(prop,rn,obj){
   (BEDPLAN[prop]=BEDPLAN[prop]||{})[rn]=obj;
@@ -6023,7 +6023,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-08.1';
+const APP_VERSIONE='2026-12-09.1';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
