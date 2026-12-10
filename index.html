@@ -2862,11 +2862,11 @@ function balconyAlert(prop,arr){ if(!arr||!arr.wantBalcony)return false; const r
    deve comparire sul telefono delle ragazze, e restare lì dopo un ricarico della pagina. Perciò
    viene salvato in locale E sincronizzato come gli altri dati (manutenzione, posizioni, stanze).
    Gli id sono univoci per dispositivo: due telefoni che scrivono insieme non si sovrascrivono. */
-const TICKER_PULIZIA='2026-12-06a';
+const TICKER_PULIZIA='2026-12-10a';
 // Taglio per data: tutto quello creato prima delle 7:45 del 6/12 non si mostra
 // piu', anche se Firebase non permettesse di cancellarlo. L'ora di creazione
 // e' scritta nell'id dell'avviso (newTid).
-const TICKER_TAGLIO=Date.parse('2026-12-06T06:45:00Z');
+const TICKER_TAGLIO=Date.parse('2026-12-10T00:51:53Z');
 const tidTs=id=>{ const x=String(id||''); return x.length>4?parseInt(x.slice(0,-4),36)||0:0; };
 const tickerTaglia=a=>(a||[]).filter(e=>e&&tidTs(e.id)>=TICKER_TAGLIO);
 let TICKER=tickerTaglia(LS.get('abo_ticker',null)||[]);
@@ -6023,7 +6023,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-09.1';
+const APP_VERSIONE='2026-12-10.1';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
