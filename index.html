@@ -4446,7 +4446,7 @@ function incBlocco(rn,ruolo,ospite){
   if(x&&((voci.length)||x.nota)){
     riga=x.ok?`<div class="inc-riga inc-ok">✓ ${chi}${t('inc_done_l')}: ${incTesto(x)} <span class="rp-meta">· ${escHtml(x.okBy||'')} ${x.okAt||''}</span></div>`
              :`<div class="inc-riga inc-todo">💶 ${chi}${t(ruolo==='dep'?'inc_dep_l':'inc_arr_l')}: <b>${incTesto(x)}</b></div>`;
-  } else riga=`<div class="inc-riga rp-meta">${t('inc_none')}</div>`;
+  } else riga='';
   const chips=INC_VOCI.map(v=>`<button class="inc-chip${voci.includes(v)?' on':''}" onclick="incVoce('${rn}','${ruolo}','${v}')">${t(v)}</button>`).join('');
   return `<div class="inc-box">${riga}<div class="inc-chips">${chips}</div>
     <div class="inc-nota"><input id="incN_${rn}_${ruolo}" maxlength="80" placeholder="${t('inc_ph')}" value="${escHtml((x&&x.nota)||'')}" onkeydown="if(event.key==='Enter')incNota('${rn}','${ruolo}')"><button class="rp-btn rp-sec-btn" onclick="incNota('${rn}','${ruolo}')">${t('inc_save')}</button>
@@ -6222,7 +6222,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-11.1';
+const APP_VERSIONE='2026-12-12.1';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
