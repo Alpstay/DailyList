@@ -4379,7 +4379,7 @@ function recRoomsGrid(d,fut){
   };
   const cella=({r,x})=>{
     const dog=x.arr&&hasDog(x.arr), bal=x.arr&&balconyAlert(prop,x.arr);
-    const flags=`${!fut&&incAperto(prop,r)?'<span title="'+t('inc_flag')+'">💶</span>':''}${x.mq?'<span title="'+t('maint_chip')+'">🔧</span>':''}${dog?'<span>🐕</span>':''}${bal?'<span>🪟</span>':''}`;
+    const flags=`${x.mq?'<span title="'+t('maint_chip')+'">🔧</span>':''}${dog?'<span>🐕</span>':''}${bal?'<span>🪟</span>':''}`;
     const sotto=x.s&&x.s.at?`${escHtml(x.s.by||'')} ${x.s.at}`:(x.cs&&x.cs.by?`${escHtml(x.cs.by)} ${new Date(x.cs.t).toTimeString().slice(0,5)}`:'');
     const click=!fut?` onclick="rgApri('${r}')" role="button" tabindex="0"`:'';
     return `<div class="rg-c rg-${x.col}${x.blink?' rg-blink':''}${click?' rg-click':''}"${click}>${flags?`<span class="rc-flags">${flags}</span>`:''}<div class="n">${r}</div>${x.col==='grey'?'':lettiMini(r)}${x.kind?`<div class="rg-k">${x.kind}</div>`:''}${x.col==='grey'?'':`<div class="rg-s">${x.lab}</div>`}${sotto?`<div class="rc-at">${sotto}</div>`:''}</div>`;
@@ -4457,7 +4457,7 @@ function rgExtra(rn){
   if(!ex.length) return `<div class="ex-h rp-meta">${t('ex_none')}</div>`;
   const daInc=ex.map(k=>EX_INC[k]).filter(Boolean), cur=(incGet(prop,rn,'arr')||{}).voci||[];
   const manca=daInc.filter(v=>!cur.includes(v));
-  return `<div class="ex-h">${t('ex_h')}</div>${extraChips(prop,rn)}${manca.length?`<button class="rp-btn rp-sec-btn" style="margin-top:6px" onclick="incDaSlope('${rn}','arr')">${t('ex_to_inc')}</button>`:''}`;
+  return `<div class="ex-h">${t('ex_h')}</div>${extraChips(prop,rn)}`;
 }
 function rgSaldo(x){
   if(!x) return '';
@@ -4478,19 +4478,19 @@ function rgPopup(d){
     let b=`<div class="rp-guest">${nomeOspite(dep.guest)} <span class="rp-meta">${escHtml(dep.type||'')}</span></div><div class="rp-acts">`;
     if(dep.checkout) b+=`<span class="chip ok">${t('co_done')}${oraDa(dep.outAt)?' · '+oraDa(dep.outAt):''}</span>${dep.manuale?`<button class="rp-btn rp-sec-btn" onclick="annullaUscita('${rn}')">${t('co_undo')}</button>`:''}`;
     else b+=`<button class="rp-btn rp-main" onclick="segnaUscita('${rn}')">${t('rp_co')}</button>`+(arr?'':`<button class="rp-btn rp-blue" onclick="prolungaSegna('${rn}')">${t('pl_btn')}</button>`);
-    b+=`</div><div class="rp-bal">${rgSaldo(dep)}</div>${incBlocco(rn,'dep',nomeOspite(dep.guest))}`;
+    b+=`</div><div class="rp-bal">${rgSaldo(dep)}</div>`;
     h+=sez('🚪 '+t('rp_dep'),b);
   } else if(pl){
     h+=sez('🛏 '+t('rp_stay'),`<div class="rp-guest">${nomeOspite(pl.guest)}</div><div class="rp-acts"><span class="chip info">${t('pl_chip',escHtml(pl.prolunga.by||''),pl.prolunga.at||'')}</span><button class="rp-btn rp-sec-btn" onclick="prolungaAnnulla('${rn}')">${t('pl_undo')}</button></div><div class="rp-bal">${rgSaldo(pl)}</div>${incBlocco(rn,'stay',nomeOspite(pl.guest))}`);
   } else if(stay){
-    h+=sez('🛏 '+t('rp_stay'),`<div class="rp-guest">${nomeOspite(stay.guest)} <span class="rp-meta">${escHtml(stay.type||'')}</span></div><div class="rp-bal">${rgSaldo(stay)}</div>${incBlocco(rn,'stay',nomeOspite(stay.guest))}`);
+    h+=sez('🛏 '+t('rp_stay'),`<div class="rp-guest">${nomeOspite(stay.guest)} <span class="rp-meta">${escHtml(stay.type||'')}</span></div><div class="rp-bal">${rgSaldo(stay)}</div>`);
   }
   if(libera){
     h+=sez('⬜ '+t('rp_free'),`<div class="rp-meta">${t('rp_free_help')}</div><div class="rp-acts"><button class="rp-btn rp-blue" onclick="prolungaSegnaLibera('${rn}')">${t('rp_free_stay')}</button></div>`);
   }
   // Arrivo: cambio letti (stessa riga della lista Arrivi) e saldo
   if(arr){
-    h+=sez('🧳 '+t('rp_arr'),`<div class="rp-guest">${nomeOspite(arr.guest)} <span class="rp-meta">${escHtml(arr.type||'')}${arr.pax?' · '+arr.pax+' pax':''}</span></div>${bedArrLine0(arr)}${rgExtra(rn)}<div class="rp-bal">${rgSaldo(arr)}</div>${incBlocco(rn,'arr',nomeOspite(arr.guest))}`);
+    h+=sez('🧳 '+t('rp_arr'),`<div class="rp-guest">${nomeOspite(arr.guest)} <span class="rp-meta">${escHtml(arr.type||'')}${arr.pax?' · '+arr.pax+' pax':''}</span></div>${bedArrLine0(arr)}${rgExtra(rn)}<div class="rp-bal">${rgSaldo(arr)}</div>`);
   }
   return `<div class="rp-back" onclick="if(event.target===this)rgChiudi()"><div class="rp-box" role="dialog" aria-modal="true">
     <div class="rp-top rg-${x.col}"><div class="rp-n">${rn}</div><div class="rp-st">${x.kind||''}<br><b>${x.lab||''}</b></div><button class="rp-x" onclick="rgChiudi()" aria-label="${t('rp_close')}">✕</button></div>
@@ -6222,7 +6222,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-12.1';
+const APP_VERSIONE='2026-12-12.2';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
