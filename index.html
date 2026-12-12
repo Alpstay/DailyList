@@ -1915,8 +1915,19 @@ function bedArrSet(prop,rn,obj){
   }catch(e){ alert(t('ba_err',rn,String(e))); }}
 }
 function bedArrGet(prop,rn){
-  const o=(BEDARR[prop]||{})[rn];
-  return (o&&o.cfg&&o.giorno===scatolaOggi())?o:null;
+  const g=scatolaOggi(), o=(BEDARR[prop]||{})[rn];
+  if(o&&o.cfg&&o.giorno===g) return o;
+  const f=(BEDARR[prop]||{})[rn+'@'+g];          // cambio preparato in anticipo per oggi
+  return (f&&f.cfg)?f:null;
+}
+// Cambi letti preparati per un giorno futuro (12/12/2026): la reception corregge
+// gli arrivi di domani la sera prima. Chiave <stanza>@<giorno>, cosi' non tocca
+// il cambio di oggi della stessa stanza; il giorno stesso lo legge bedArrGet.
+function recISO(){ return scatolaPiuGiorni(scatolaOggi(),RECDAY); }
+function bedArrGetDay(prop,rn,giorno){
+  if(!giorno||giorno===scatolaOggi()) return bedArrGet(prop,rn);
+  const f=(BEDARR[prop]||{})[rn+'@'+giorno];
+  return (f&&f.cfg)?f:null;
 }
 function bedPlanGet(prop,rn){ const o=bedRecGet(prop,rn); return (o&&o.cfg)?o:null; }
 function bedPlanCfg(prop,rn){ const o=bedPlanGet(prop,rn); return o?o.cfg:prepStd(prop,rn); }
@@ -4060,7 +4071,10 @@ function bedArrTicker(prop,rn,testo){
   saveTicker();
 }
 function bedArrClear(rn){
-  const prop=SESSION.prop, b=prenotazioneDi(prop,rn);
+  const prop=SESSION.prop;
+  if(RECDAY>0){ bedArrSet(prop,rn+'@'+recISO(),null); renderModule(); return; }
+  const b=prenotazioneDi(prop,rn);
+  if((BEDARR[prop]||{})[rn+'@'+scatolaOggi()]) bedArrSet(prop,rn+'@'+scatolaOggi(),null);
   bedArrSet(prop,rn,null);
   bedTickerVia(prop,rn);
   // Il piano va avvisato anche del ritorno: altrimenti resta col cambio in testa.
@@ -4082,6 +4096,14 @@ function bedArrApri(rn){ BA_EDIT=(BA_EDIT===rn)?'':rn; renderModule(); }
 function bedArrSave(rn){
   const prop=SESSION.prop;
   const cfg=((document.getElementById('baCfg_'+rn)||{}).value||'').trim(); if(!cfg) return;
+  if(RECDAY>0){
+    const giorno=recISO(), b=dayArrivi(prop,RECDAY).find(a=>String(a.rn)===String(rn)); if(!b) return;
+    if(bedKey(cfg,'')===bedKey(b.config,b.type) && !bedArrGetDay(prop,rn,giorno)){ alert(t('ba_same')); return; }
+    // Nessun avviso ai piani adesso: riguarda domani. Il giorno stesso la
+    // scheda della stanza mostra gia' la disposizione corretta.
+    bedArrSet(prop,rn+'@'+giorno,{cfg,slope:bedName(b.config,b.type),by:SESSION.name||'Reception',at:nowHM(),giorno});
+    BA_EDIT=''; renderModule(); return;
+  }
   const b=prenotazioneDi(prop,rn); if(!b) return;
   if(bedKey(cfg,'')===bedKey(b.config,b.type) && !bedArrGet(prop,rn)){ alert(t('ba_same')); return; }
   bedArrSet(prop,rn,{cfg,slope:bedName(b.config,b.type),by:SESSION.name||'Reception',at:nowHM(),giorno:scatolaOggi()});
@@ -4096,17 +4118,19 @@ function bedArrLine(a){
   return bedArrLine0(a)+(RECDAY===0?extraChips(SESSION.prop,a.rn):'');
 }
 function bedArrLine0(a){
-  const prop=SESSION.prop, rn=a.rn, oggi=RECDAY===0;
-  const ov=oggi?bedArrGet(prop,rn):null;
+  const prop=SESSION.prop, rn=a.rn, oggi=RECDAY===0, futuro=RECDAY>0;
+  const ov=oggi?bedArrGet(prop,rn):(futuro?bedArrGetDay(prop,rn,recISO()):null);
   const cfg=ov?ov.cfg:a.config;
   let h=`<div style="margin:7px 0 2px">${bedIcons(cfg,ov?'':a.type,'sm')} <span style="font-size:12px;color:var(--muted);font-weight:600">`+
     (ov?`<b style="color:var(--acc)">🔀 ${bedName(ov.cfg,'')}</b>`:(a.config?bedName(a.config,a.type)+(a.cfgGuess?` <span class="cfg-guess" title="${t('cfg_guess')}">?</span> <span style="color:#b5740f">${t('cfg_guess_s')}</span>`:''):XXX('Disposizione letti non indicata su questa prenotazione in Slope')+' '+bedName(a.config,a.type)))+`</span></div>`;
-  if(ov){
+  if(ov&&futuro){
+    h+=`<div class="ba-info">${t('ba_by',ov.by||'Reception',ov.at||'',ov.slope||'—')}</div>`;
+  } else if(ov){
     const chi=chiCopre(prop,rn);
     h+=`<div class="ba-info">${t('ba_by',ov.by||'Reception',ov.at||'',ov.slope||'—')}<br>`+
       (ov.done?`<span class="bp-done">✓ ${t('bp_done_by',ov.doneBy||'',ov.doneAt||'')}</span>`:`<span class="bp-wait">⏳ ${t('bp_waiting')}</span> · ${chi.length?t('ba_to',chi.join(', ')):t('ba_to_all',pianoDiStanza(prop,rn)||'')}`)+`</div>`;
   }
-  if(!oggi) return h;
+  if(!oggi&&!futuro) return h;
   if(BA_EDIT===rn){
     h+=`<div class="ba-edit"><select id="baCfg_${rn}" class="bp-sel">${PREP_SCELTE.map(c=>`<option value="${c}"${cfg===c?' selected':''}>${bedName(c,'')}</option>`).join('')}</select>`+
       `<button class="bp-go" onclick="bedArrSave('${rn}')">${t('ba_send')}</button><button class="bp-undo" onclick="bedArrApri('${rn}')">${t('ba_cancel')}</button></div>`;
@@ -4371,7 +4395,7 @@ function recRoomsGrid(d,fut){
   const lettiMini=r=>{
     const arr=d.arrivi.find(a=>a.rn===r), stay=(d.soggiorno||[]).find(a=>a.rn===r), dep=d.partenze.find(a=>a.rn===r);
     let cfg='',ty='';
-    if(arr){ const ov=fut?null:bedArrGet(prop,r); cfg=ov?ov.cfg:arr.config; ty=ov?'':arr.type; }
+    if(arr){ const ov=bedArrGetDay(prop,r,recISO()); cfg=ov?ov.cfg:arr.config; ty=ov?'':arr.type; }
     else if(stay){ cfg=stay.config; ty=stay.type; }
     else if(dep){ cfg=bedPlanCfg(prop,r); }
     else return '';
@@ -6223,7 +6247,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-12.4';
+const APP_VERSIONE='2026-12-12.5';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
