@@ -4440,6 +4440,7 @@ function incOk(rn,ruolo){
 function incAperto(prop,rn){ return ['dep','arr','stay'].some(r=>{ const x=incGet(prop,rn,r); return x&&!x.ok&&((x.voci||[]).length||x.nota); }); }
 function incTesto(x){ return [...(x.voci||[]).map(v=>t(v)),x.nota?escHtml(x.nota):''].filter(Boolean).join(', '); }
 function incBlocco(rn,ruolo,ospite){
+  return ''; // riquadro «Da incassare» tolto il 12/12/2026
   const prop=SESSION.prop, x=incGet(prop,rn,ruolo), voci=(x&&x.voci)||[];
   const chi=ospite?`<b>${ospite}</b> `:'';
   let riga;
@@ -4481,7 +4482,7 @@ function rgPopup(d){
     b+=`</div><div class="rp-bal">${rgSaldo(dep)}</div>`;
     h+=sez('🚪 '+t('rp_dep'),b);
   } else if(pl){
-    h+=sez('🛏 '+t('rp_stay'),`<div class="rp-guest">${nomeOspite(pl.guest)}</div><div class="rp-acts"><span class="chip info">${t('pl_chip',escHtml(pl.prolunga.by||''),pl.prolunga.at||'')}</span><button class="rp-btn rp-sec-btn" onclick="prolungaAnnulla('${rn}')">${t('pl_undo')}</button></div><div class="rp-bal">${rgSaldo(pl)}</div>${incBlocco(rn,'stay',nomeOspite(pl.guest))}`);
+    h+=sez('🛏 '+t('rp_stay'),`<div class="rp-guest">${nomeOspite(pl.guest)}</div><div class="rp-acts"><span class="chip info">${t('pl_chip',escHtml(pl.prolunga.by||''),pl.prolunga.at||'')}</span><button class="rp-btn rp-sec-btn" onclick="prolungaAnnulla('${rn}')">${t('pl_undo')}</button></div><div class="rp-bal">${rgSaldo(pl)}</div>`);
   } else if(stay){
     h+=sez('🛏 '+t('rp_stay'),`<div class="rp-guest">${nomeOspite(stay.guest)} <span class="rp-meta">${escHtml(stay.type||'')}</span></div><div class="rp-bal">${rgSaldo(stay)}</div>`);
   }
@@ -6222,7 +6223,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-12.2';
+const APP_VERSIONE='2026-12-12.3';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
