@@ -4314,6 +4314,13 @@ function reportFault(){ const rn=(document.getElementById('rfRoom').value||'').t
   repairOpen(SESSION.prop,rn,testo,'reception',false,cat);
   pushTickerText(SESSION.prop,'maint',t('th_room')+' '+rn+(testo?': '+testo:''),rn);
   waMaint(t('maint_body')+' '+t('th_room')+' '+rn+': '+testo+'\n\n'+t('fix_prompt')+'\n'+fixLink(SESSION.prop,rn)); renderModule(); }
+function rgGuastoRisolto(rn){
+  const prop=SESSION.prop, m=(MAINT[prop]||{})[rn]||{};
+  repairClose(prop,rn); maintRemove(prop,rn);
+  try{ cleanRiprendi(prop,rn,'manut'); }catch(e){}
+  try{ logFatto(prop,'maint',rn,m.text||'',SESSION.name||''); }catch(e){}
+  renderModule();
+}
 function maintSolved(rn){
   const m=(MAINT[SESSION.prop]||{})[rn]||{};
   repairClose(SESSION.prop,rn); maintRemove(SESSION.prop,rn);
@@ -4512,6 +4519,12 @@ function rgPopup(d){
   }
   if(libera){
     h+=sez('⬜ '+t('rp_free'),`<div class="rp-meta">${t('rp_free_help')}</div><div class="rp-acts"><button class="rp-btn rp-blue" onclick="prolungaSegnaLibera('${rn}')">${t('rp_free_stay')}</button></div>`);
+  }
+  // Guasto segnalato (14/12/2026): la reception lo chiude da qui, senza
+  // passare dalla schermata dei piani.
+  const mg=(MAINT[SESSION.prop]||{})[rn];
+  if(mg){
+    h+=sez('🔧 '+t('maint_sheet'),`<div class="rp-guest">${escHtml(mg.text||'')}</div><div class="rp-meta">${escHtml(mg.by||'')}${mg.at?' · '+mg.at:''}</div><div class="rp-acts"><button class="rp-btn rp-main" onclick="rgGuastoRisolto('${rn}')">${t('maint_solved')}</button></div>`);
   }
   // Arrivo: cambio letti (stessa riga della lista Arrivi) e saldo
   if(arr){
@@ -6247,7 +6260,7 @@ function scatolaBanner(){
 const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-12.5';
+const APP_VERSIONE='2026-12-14.1';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
