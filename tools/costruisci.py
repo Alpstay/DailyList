@@ -232,6 +232,11 @@ def main():
     }
     with open(uscita, 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
+    # File minuscolo accanto a scatola.json (16/12/2026): i telefoni lo leggono
+    # ogni minuto e scaricano il file grande solo quando questa riga cambia.
+    ver = os.path.join(os.path.dirname(os.path.abspath(uscita)), 'scatola-ver.txt')
+    with open(ver, 'w', encoding='utf-8') as f:
+        f.write(out['generato'] + '\n')
 
     con_nome = sum(1 for s in strutture.values() for x in s['soggiorni'] if x.get('guest'))
     con_letti = sum(1 for s in strutture.values() for x in s['soggiorni'] if x.get('letti'))

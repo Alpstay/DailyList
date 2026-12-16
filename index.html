@@ -6259,14 +6259,27 @@ function scatolaBanner(){
 //                             "saldi":{"<orderId>":145.5} }, ... } }
 // 16/12/2026: riletto ogni minuto (prima 5). Il file e' statico su GitHub:
 // rileggerlo non costa token. Solo a pagina visibile, e alla riapertura.
-const FONTE_FILE={ url:'scatola.json', intervalloMs:60000 };
-function scatolaRileggi(){ if(!document.hidden) scatolaCaricaDaFile(); }
+// Ogni minuto si legge solo scatola-ver.txt (una riga, l'ora di generazione):
+// scatola.json (circa 270 KB) si scarica solo quando quella riga cambia.
+// Rete di sicurezza: se il file piccolo manca o non viene aggiornato, il file
+// grande si rilegge comunque ogni 15 minuti.
+const FONTE_FILE={ url:'scatola.json', ver:'scatola-ver.txt', intervalloMs:60000, sicurezzaMs:900000 };
+async function scatolaRileggi(){
+  if(document.hidden) return;
+  if(SCATOLA.stato!=='ok' || Date.now()-(SCATOLA.lettoAlle||0)>=FONTE_FILE.sicurezzaMs){ scatolaCaricaDaFile(); return; }
+  try{
+    const r=await fetch(FONTE_FILE.ver+'?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok) return;
+    const v=(await r.text()).trim();
+    if(v && v!==SCATOLA.ultimoGenerato) scatolaCaricaDaFile();
+  }catch(e){}
+}
 document.addEventListener('visibilitychange',function(){
   if(!document.hidden && SCATOLA && SCATOLA.fonte==='file' && Date.now()-(SCATOLA.lettoAlle||0)>20000) scatolaCaricaDaFile();
 });
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-16.1';
+const APP_VERSIONE='2026-12-16.2';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';

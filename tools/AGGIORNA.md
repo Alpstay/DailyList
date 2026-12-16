@@ -11,7 +11,9 @@ cifrare NON è in questo repository (è pubblico): viene data nel testo dell'att
 - Il repository è pubblico: i soggiorni si pubblicano solo cifrati. In chiaro restano
   soltanto data di generazione, finestra e freschezza, che servono alla pagina per
   accendere il semaforo prima di decifrare.
-- Si pubblica **solo** `scatola.json`. Non toccare `index.html` né `tools/`.
+- Si pubblicano **solo** `scatola.json` e `scatola-ver.txt` (una riga con l'ora di
+  generazione, scritta da `costruisci.py`: i telefoni la leggono ogni minuto e
+  scaricano `scatola.json` solo quando cambia). Non toccare `index.html` né `tools/`.
 - Se La Scatola non risponde, o `tools/verifica.py` non finisce con `verifica OK`:
   **non pubblicare**. La pagina online continua con l'ultimo file riuscito, e un
   elenco di un'ora fa è meglio di uno sbagliato.
@@ -103,13 +105,13 @@ cifrare NON è in questo repository (è pubblico): viene data nel testo dell'att
    vuoto e il file segnato `incompleta`, che è il modo giusto di riconoscere un
    elenco troncato (confronto fra i soggiorni scritti e `page.total`).
 
-6. **Pubblicazione**: `git add scatola.json`, commit `Dati La Scatola <AAAA-MM-GG HH:MM>`,
+6. **Pubblicazione**: `git add scatola.json scatola-ver.txt`, commit `Dati La Scatola <AAAA-MM-GG HH:MM>`,
    `git push origin HEAD:main`. Poi controlla con `git log origin/main -1` che il
    commit sia arrivato.
 
    Se il push è rifiutato perché il repository è cambiato nel frattempo, non fare
-   rebase né merge: copia `scatola.json` fuori dal repository, `git fetch origin main`,
-   `git reset --hard origin/main`, rimetti il file al suo posto, poi di nuovo add,
+   rebase né merge: copia `scatola.json` e `scatola-ver.txt` fuori dal repository, `git fetch origin main`,
+   `git reset --hard origin/main`, rimetti i due file al loro posto, poi di nuovo add,
    commit e push. Una volta sola.
 
 ## La chiave
