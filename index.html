@@ -6257,10 +6257,16 @@ function scatolaBanner(){
 //   "strutture":{ "saslong":{ "soggiorni":[{rn,cin,cout,adults,children,opt,over,resId,orderId}],
 //                             "nomi":{"<resId>":{"n":"Rossi Mara","lang":"it"}},
 //                             "saldi":{"<orderId>":145.5} }, ... } }
-const FONTE_FILE={ url:'scatola.json', intervalloMs:300000 };
+// 16/12/2026: riletto ogni minuto (prima 5). Il file e' statico su GitHub:
+// rileggerlo non costa token. Solo a pagina visibile, e alla riapertura.
+const FONTE_FILE={ url:'scatola.json', intervalloMs:60000 };
+function scatolaRileggi(){ if(!document.hidden) scatolaCaricaDaFile(); }
+document.addEventListener('visibilitychange',function(){
+  if(!document.hidden && SCATOLA && SCATOLA.fonte==='file' && Date.now()-(SCATOLA.lettoAlle||0)>20000) scatolaCaricaDaFile();
+});
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-15.2';
+const APP_VERSIONE='2026-12-16.1';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
@@ -6301,6 +6307,7 @@ async function scatolaDecifra(e,chiave,contesto){
 }
 
 async function scatolaCaricaDaFile(){
+  const prima=SCATOLA.stato; SCATOLA.lettoAlle=Date.now();
   SCATOLA.stato='carico'; SCATOLA.err=null; scatolaBanner();
   let dati=null;
   try{
@@ -6309,6 +6316,10 @@ async function scatolaCaricaDaFile(){
     const r=await fetch(FONTE_FILE.url+'?t='+Date.now(),{cache:'no-store'});
     if(!r.ok) throw new Error('HTTP '+r.status);
     dati=await r.json();
+    // Stesso file di prima: niente da decifrare ne' da ridisegnare.
+    if(prima==='ok' && dati && dati.generato && dati.generato===SCATOLA.ultimoGenerato){
+      SCATOLA.stato='ok'; scatolaBanner(); return;
+    }
   }catch(e){
     SCATOLA.stato='errore';
     SCATOLA.err={code:'file_non_letto',message:String(e&&e.message||e)};
@@ -6343,6 +6354,7 @@ async function scatolaCaricaDaFile(){
     scatolaBanner(); return;
   }
   scatolaApplicaDati(dati,'file');
+  SCATOLA.ultimoGenerato=dati.generato||null;
 }
 
 // Il database restituisce gli elenchi come array oppure, se qualche posizione
@@ -6499,7 +6511,7 @@ async function scatolaInit(){
     // Firebase resta per quello che scrive lo staff: planning, manutenzione,
     // bacheca. La pagina rilegge il file ogni 5 minuti.
     await scatolaCaricaDaFile();
-    setInterval(function(){ scatolaCaricaDaFile(); }, FONTE_FILE.intervalloMs);
+    setInterval(scatolaRileggi, FONTE_FILE.intervalloMs);
     return;
   }
   if(!m){
@@ -6509,7 +6521,7 @@ async function scatolaInit(){
     if(scatolaDaFilePossibile()){
       SCATOLA.fonte='file';
       await scatolaCaricaDaFile();
-      setInterval(function(){ scatolaCaricaDaFile(); }, FONTE_FILE.intervalloMs);
+      setInterval(scatolaRileggi, FONTE_FILE.intervalloMs);
       return;
     }
     SCATOLA.stato='assente'; SCATOLA.fuori=true; scatolaBanner(); return;
