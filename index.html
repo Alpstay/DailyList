@@ -5314,12 +5314,20 @@ function slopeDeriveFor(prop,dayISO){
   // ordine oppure lo stesso nome. Il nome c'e' solo per chi e' gia' registrato:
   // per le prenotazioni future vale l'ordine. Nessuna delle due regole tocca
   // gli ID di Slope: si leggono soltanto.
+  const DI_FILA_MAX_MIN=30; // check-out e check-in entro 30 minuti = stesso ospite
   const nomeChiave=x=>String(x.guest||'').toLowerCase().replace(/[^a-z0-9\u00e0-\u00ff]+/g,' ').trim().split(' ').filter(Boolean).sort().join(' ');
   const perStanza={};
   res.forEach(r=>{ (perStanza[String(r.rn)]=perStanza[String(r.rn)]||[]).push(r); });
   const dilFila=(x,y)=>{
     if(!x||!y||x===y||String(x.rn)!==String(y.rn)||x.cout!==y.cin) return false;
     if(x.orderId&&x.orderId===y.orderId) return true;
+    // Uscita e rientro battuti di seguito in reception (17/12/2026, 301
+    // Saslong): check-out della prima e check-in della seconda a pochi minuti
+    // di distanza = l'ospite non e' mai uscito, anche se ordine e nome
+    // (non ancora registrato) non coincidono. Un vero cambio ospite ha
+    // l'uscita la mattina e l'entrata il pomeriggio.
+    const tOut=Date.parse(x.outAt||''), tIn=Date.parse(y.inAt||'');
+    if(isFinite(tOut)&&isFinite(tIn)&&Math.abs(tIn-tOut)<=DI_FILA_MAX_MIN*60000) return true;
     const nx=nomeChiave(x); return !!nx&&nx===nomeChiave(y);
   };
   const prima=r=>(perStanza[String(r.rn)]||[]).find(x=>dilFila(x,r))||null;
