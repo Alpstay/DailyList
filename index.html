@@ -2728,7 +2728,7 @@ function initFirebase(){ try{ if(!firebaseApp())return false; fdb=firebase.datab
   fdb.ref('console/aiuto11').on('value',snap=>{ const v=snap.val()||{}; AIUTO11=Object.assign({saslong:{},hartmann:{},acadia:{}},v); LS.set('abo_aiuto11',AIUTO11); if(SESSION.role==='reception')renderModule(); });
   fdb.ref('console/impegno').on('value',snap=>{ const v=snap.val(); if(v&&typeof v==='object'){ IMPEGNO=Object.assign({saslong:{},hartmann:{},acadia:{}},v); LS.set('abo_impegno',IMPEGNO); } });
   fdb.ref('console/bedplan').on('value',snap=>{ const v=snap.val(); BEDPLAN=v&&typeof v==='object'?Object.assign({saslong:{},hartmann:{},acadia:{}},v):{saslong:{},hartmann:{},acadia:{}}; LS.set('abo_bedplan',BEDPLAN);
-    const va=(v&&v._arr&&typeof v._arr==='object')?v._arr:{}; BEDARR=Object.assign({saslong:{},hartmann:{},acadia:{}},va); LS.set('abo_bedarr',BEDARR); if(SESSION.role)renderModule(); });
+    const va=(v&&v._arr&&typeof v._arr==='object')?v._arr:{}; BEDARR=Object.assign({saslong:{},hartmann:{},acadia:{}},va); LS.set('abo_bedarr',BEDARR); try{ applySlopeData(); }catch(e){} if(SESSION.role)renderModule(); });
   // Uscite battute in reception: devono arrivare ai piani in pochi secondi.
   // Oggetti smarriti: le foto stanno qui, non in un gruppo WhatsApp.
   fdb.ref('smarriti').on('value',snap=>{ const v=snap.val()||{};
@@ -4076,9 +4076,10 @@ function bedArrClear(rn){
   const b=prenotazioneDi(prop,rn);
   if((BEDARR[prop]||{})[rn+'@'+scatolaOggi()]) bedArrSet(prop,rn+'@'+scatolaOggi(),null);
   bedArrSet(prop,rn,null);
+  try{ applySlopeData(); }catch(e){}
   bedTickerVia(prop,rn);
   // Il piano va avvisato anche del ritorno: altrimenti resta col cambio in testa.
-  if(b){ TICKER.unshift({id:newTid(),prop,type:'letti',rn,text:t('ba_tk_back',rn,lettiBrevi(b.config,b.type)),t:nowHM(),read:false}); saveTicker(); }
+  if(b){ TICKER.unshift({id:newTid(),prop,type:'letti',rn,text:t('ba_tk_back',rn,lettiBrevi(b.configSlope!==undefined?b.configSlope:b.config,b.type)),t:nowHM(),read:false}); saveTicker(); }
   renderModule();
 }
 function bedArrDone(prop,rn,fatto,chi){
@@ -4106,8 +4107,9 @@ function bedArrSave(rn){
   }
   const b=prenotazioneDi(prop,rn); if(!b) return;
   if(bedKey(cfg,'')===bedKey(b.config,b.type) && !bedArrGet(prop,rn)){ alert(t('ba_same')); return; }
-  bedArrSet(prop,rn,{cfg,slope:bedName(b.config,b.type),by:SESSION.name||'Reception',at:nowHM(),giorno:scatolaOggi()});
+  bedArrSet(prop,rn,{cfg,slope:bedName(b.configSlope!==undefined?b.configSlope:b.config,b.type),by:SESSION.name||'Reception',at:nowHM(),giorno:scatolaOggi()});
   bedArrTicker(prop,rn,t('ba_tk',rn,lettiBrevi(cfg,'')));
+  try{ applySlopeData(); }catch(e){}
   const st=roomStatus(rn); if(st&&st.state==='ready') roomStatusSet(prop,rn,{state:'todo',by:SESSION.name||'',at:nowHM(),giorno:scatolaOggi()});
   BA_EDIT='';
   renderModule();
@@ -4515,7 +4517,7 @@ function rgPopup(d){
   } else if(pl){
     h+=sez('🛏 '+t('rp_stay'),`<div class="rp-guest">${nomeOspite(pl.guest)}</div><div class="rp-acts"><span class="chip info">${t('pl_chip',escHtml(pl.prolunga.by||''),pl.prolunga.at||'')}</span><button class="rp-btn rp-sec-btn" onclick="prolungaAnnulla('${rn}')">${t('pl_undo')}</button></div><div class="rp-bal">${rgSaldo(pl)}</div>`);
   } else if(stay){
-    h+=sez('🛏 '+t('rp_stay'),`<div class="rp-guest">${nomeOspite(stay.guest)} <span class="rp-meta">${escHtml(stay.type||'')}</span></div><div class="rp-bal">${rgSaldo(stay)}</div>`);
+    h+=sez('🛏 '+t('rp_stay'),`<div class="rp-guest">${nomeOspite(stay.guest)} <span class="rp-meta">${escHtml(stay.type||'')}</span></div>${bedArrLine0(stay)}<div class="rp-bal">${rgSaldo(stay)}</div>`);
   }
   if(libera){
     h+=sez('⬜ '+t('rp_free'),`<div class="rp-meta">${t('rp_free_help')}</div><div class="rp-acts"><button class="rp-btn rp-blue" onclick="prolungaSegnaLibera('${rn}')">${t('rp_free_stay')}</button></div>`);
@@ -5802,6 +5804,20 @@ function incollatoVale(prop,s){
   if((SLOPE_RES[prop]||[]).length) return false;
   return (s.giorno||giornoRomaDi(s.at))===scatolaOggi();
 }
+/* CAMBIO LETTI SULLE FERMATE (18/12/2026): quando La Scatola ha i letti
+   sbagliati o vecchi, la reception li corregge dalla scheda della stanza
+   anche per chi e' gia' dentro. Il cambio vale per la giornata, come per gli
+   arrivi, e si applica ai dati delle fermate: piani, biancheria e carichi di
+   lavoro leggono tutti da li'. La disposizione di Slope resta in configSlope. */
+function stayBedOverrides(){
+  Object.keys(DEMO).forEach(prop=>{
+    const d=DEMO[prop]; if(!d) return;
+    (d.soggiorno||[]).forEach(x=>{
+      const ov=bedArrGet(prop,x.rn);
+      if(ov&&ov.cfg){ if(x.configSlope===undefined) x.configSlope=x.config; x.config=ov.cfg; x.cfgGuess=false; x.cfgOv=true; }
+    });
+  });
+}
 function applySlopeData(){
   const oggi=scatolaOggi();
   try{ lettiSlopeApplica(); }catch(e){}
@@ -5828,6 +5844,7 @@ function applySlopeData(){
   });
   // 4) correzione manuale della reception: l'ospite in partenza resta un'altra notte
   try{ prolungheApplica(oggi); }catch(e){}
+  try{ stayBedOverrides(); }catch(e){}
   // 5) Letti mancanti: qualunque sia la fonte (La Scatola, file di Slope
   // incollato, piano del giorno), un arrivo o una fermata senza disposizione
   // prende quella delle persone, non quella del tipo di stanza. Una tripla con
@@ -6332,7 +6349,7 @@ document.addEventListener('visibilitychange',function(){
 });
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-16.3';
+const APP_VERSIONE='2026-12-18.1';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
