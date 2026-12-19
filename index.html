@@ -2737,6 +2737,15 @@ function initFirebase(){ try{ if(!firebaseApp())return false; fdb=firebase.datab
   fdb.ref('console/lettick').on('value',snap=>{ const v=snap.val()||{}; LETTICHECK=Object.assign({saslong:{},hartmann:{},acadia:{}},v); LS.set('abo_lettick',LETTICHECK); if(SESSION.role==='reception') try{ lettiCheckMostra(); }catch(e){} });
   fdb.ref('console/lettislope').on('value',snap=>{ const v=snap.val()||{}; LETTI_SLOPE=Object.assign({saslong:{},hartmann:{},acadia:{}},v); LS.set('abo_lettislope',LETTI_SLOPE); rinfrescaElenchi(); if(SESSION.role)renderModule(); });
   fdb.ref('console/incassi').on('value',snap=>{ INCASSI=snap.val()||{}; LS.set('abo_incassi',INCASSI); if(SESSION.role)renderModule(); });
+  fdb.ref('console/lettiieri').on('value',snap=>{ const v=snap.val(); LETTI_IERI_LETTI=true; if(!v||typeof v!=='object'){ try{ applySlopeData(); }catch(e){} return; }
+    // Si unisce, non si sostituisce: per ogni stanza vince il giorno piu' recente.
+    ['saslong','hartmann','acadia'].forEach(p=>{ const loc=(LETTI_IERI[p]=LETTI_IERI[p]||{}), rem=v[p]||{};
+      Object.keys(rem).forEach(rn=>{ const a=loc[rn], b=rem[rn]; if(!b||!b.g) return;
+        if(!a||!a.g||b.g>=a.g){ loc[rn]=b; return; }
+        // La copia locale e' di un giorno piu' recente ma e' nata prima che la
+        // memoria arrivasse: il giorno del database diventa il suo "ieri".
+        if(!a.gP||a.gP<b.g) loc[rn]=Object.assign({},a,{gP:b.g,cfgP:b.cfg,guessP:!!b.guess}); }); });
+    LS.set('abo_lettiieri',LETTI_IERI); try{ applySlopeData(); }catch(e){} if(SESSION.role)renderModule(); });
   fdb.ref('console/prolunga').on('value',snap=>{ const v=snap.val()||{}; PROLUNGHE=Object.assign({saslong:{},hartmann:{},acadia:{}},v); LS.set('abo_prolunga',PROLUNGHE); rinfrescaElenchi(); if(SESSION.role)renderModule(); });
   fdb.ref('uscite').on('value',snap=>{ USCITE=uscitePulisci(snap.val()||{}); LS.set('abo_uscite',USCITE);
     rinfrescaElenchi(); if(SESSION.role)renderModule(); });
@@ -2823,7 +2832,7 @@ function eseguitiVisti(){
 // Nodi del database che contengono lavoro di giornata.
 const RESET_FB=['console/ticker','console/slopedata','console/dailyplan',
   'roomstatus','planningdone','cleanstart','roomoverride','maint','uscite',
-  'smarriti','smarritifoto','staffloc','console/bedplan','console/bedarr','console/impegno','console/cleanlog','console/aiuto11','console/prolunga','console/incassi','console/lettislope','console/lettick','console/eseguiti','bedplan','eseguiti','planning',
+  'smarriti','smarritifoto','staffloc','console/bedplan','console/bedarr','console/impegno','console/cleanlog','console/aiuto11','console/prolunga','console/incassi','console/lettislope','console/lettick','console/eseguiti','console/lettiieri','bedplan','eseguiti','planning',
   // Residui di ottobre: nodi di un vecchio percorso dati che nessuna parte
   // dell'app legge piu'. Uno di questi ('strutture') contiene prenotazioni con
   // i nomi degli ospiti in chiaro, quindi va via comunque.
@@ -2833,7 +2842,7 @@ const RESET_FB=['console/ticker','console/slopedata','console/dailyplan',
 // valore solo se arriva qualcosa, e un nodo cancellato non arriva.
 const RESET_LS=['abo_ticker','abo_slopedata','abo_sloperes','abo_sloperesat',
   'abo_dailyplan','abo_dailytask','abo_roomstatus','abo_planningdone',
-  'abo_roomoverride','abo_smarriti','abo_uscite','abo_cleanlog','abo_repairlog','abo_bedplan','abo_bedarr','abo_impegno','abo_eseguiti'];
+  'abo_roomoverride','abo_smarriti','abo_uscite','abo_cleanlog','abo_repairlog','abo_bedplan','abo_bedarr','abo_impegno','abo_eseguiti','abo_lettiieri'];
 /* AZZERAMENTO DI APERTURA STAGIONE
    1 dicembre 2026: la struttura parte da zero. Tutto quello che c'e' nel
    database e' frutto delle prove — stanze in rifacimento, guasti aperti,
@@ -4119,6 +4128,12 @@ function bedArrSave(rn){
 function bedArrLine(a){
   return bedArrLine0(a)+(RECDAY===0?extraChips(SESSION.prop,a.rn):'');
 }
+// Fermata con i letti tenuti come ieri mentre Slope dice altro: lo sa solo
+// la reception, che decide se cambiarli con «Cambia letti».
+function lettiIeriNota(a){
+  return (RECDAY===0&&a&&a.cfgIeri&&!a.cfgOv&&a.configSlope&&a.configSlope!==a.config)
+    ?`<div class="ba-info">🛏 Fermata: letti lasciati come ieri · in Slope ora: ${bedName(a.configSlope,a.type)}</div>`:'';
+}
 function bedArrLine0(a){
   const prop=SESSION.prop, rn=a.rn, oggi=RECDAY===0, futuro=RECDAY>0;
   const ov=oggi?bedArrGet(prop,rn):(futuro?bedArrGetDay(prop,rn,recISO()):null);
@@ -4517,7 +4532,7 @@ function rgPopup(d){
   } else if(pl){
     h+=sez('🛏 '+t('rp_stay'),`<div class="rp-guest">${nomeOspite(pl.guest)}</div><div class="rp-acts"><span class="chip info">${t('pl_chip',escHtml(pl.prolunga.by||''),pl.prolunga.at||'')}</span><button class="rp-btn rp-sec-btn" onclick="prolungaAnnulla('${rn}')">${t('pl_undo')}</button></div><div class="rp-bal">${rgSaldo(pl)}</div>`);
   } else if(stay){
-    h+=sez('🛏 '+t('rp_stay'),`<div class="rp-guest">${nomeOspite(stay.guest)} <span class="rp-meta">${escHtml(stay.type||'')}</span></div>${bedArrLine0(stay)}<div class="rp-bal">${rgSaldo(stay)}</div>`);
+    h+=sez('🛏 '+t('rp_stay'),`<div class="rp-guest">${nomeOspite(stay.guest)} <span class="rp-meta">${escHtml(stay.type||'')}</span></div>${bedArrLine0(stay)}${lettiIeriNota(stay)}<div class="rp-bal">${rgSaldo(stay)}</div>`);
   }
   if(libera){
     h+=sez('⬜ '+t('rp_free'),`<div class="rp-meta">${t('rp_free_help')}</div><div class="rp-acts"><button class="rp-btn rp-blue" onclick="prolungaSegnaLibera('${rn}')">${t('rp_free_stay')}</button></div>`);
@@ -5818,6 +5833,61 @@ function stayBedOverrides(){
     });
   });
 }
+/* LETTI DELLE FERMATE COME IERI (19/12/2026, richiesta della direzione):
+   in una stanza in fermata la disposizione dei letti NON segue Slope ma resta
+   quella che l'app mostrava il giorno prima. Gli ospiti sono gli stessi e i
+   letti sono gia' fatti: un cambio arrivato da Slope durante il soggiorno
+   (o una riga letti che arriva in ritardo) non deve far rifare la camera.
+   Ogni giorno si memorizza, stanza per stanza, la disposizione mostrata per chi
+   dorme in camera stanotte (arrivo o fermata); il giorno dopo la fermata
+   riprende quella. Il cambio a mano della reception (🛏 Cambia letti) vale
+   ancora e diventa la disposizione da tenere nei giorni seguenti.
+   Memoria condivisa fra i telefoni in console/lettiieri: {g, cfg, guess} di
+   oggi e {gP, cfgP, guessP} dell'ultimo giorno precedente. */
+let LETTI_IERI=LS.get('abo_lettiieri',null)||{saslong:{},hartmann:{},acadia:{}};
+// Finche' la memoria condivisa non e' arrivata dal database non si scrive
+// nulla: un telefono appena aperto, con la copia locale vuota, cancellerebbe
+// la disposizione di ieri per tutti.
+let LETTI_IERI_LETTI=false;
+function lettiIeriDi(prop,rn,oggi){
+  const m=(LETTI_IERI[prop]||{})[String(rn)]; if(!m) return null;
+  if(m.g&&m.g<oggi&&m.cfg) return {cfg:m.cfg,guess:!!m.guess,g:m.g};
+  if(m.g===oggi&&m.gP&&m.gP<oggi&&m.cfgP) return {cfg:m.cfgP,guess:!!m.guessP,g:m.gP};
+  return null;
+}
+function fermateComeIeri(oggi){
+  Object.keys(DEMO).forEach(prop=>{
+    const d=DEMO[prop]; if(!d) return;
+    (d.soggiorno||[]).forEach(x=>{
+      if(!x||!x.rn) return;
+      const ieri=lettiIeriDi(prop,x.rn,oggi);
+      // Solo se ieri l'app aveva davvero questa stanza: un giorno di fila al
+      // massimo, altrimenti (app non aperta, stanza appena assegnata) vale Slope.
+      if(!ieri||ieri.g!==scatolaPiuGiorni(oggi,-1)) return;
+      if(x.configSlope===undefined) x.configSlope=x.config;
+      x.config=ieri.cfg; x.cfgGuess=ieri.guess; x.cfgIeri=true;
+    });
+  });
+}
+function lettiIeriMemorizza(oggi){
+  const scrivi={};
+  Object.keys(DEMO).forEach(prop=>{
+    const d=DEMO[prop]; if(!d) return;
+    const mem=(LETTI_IERI[prop]=LETTI_IERI[prop]||{});
+    [...(d.arrivi||[]),...(d.soggiorno||[])].forEach(x=>{
+      if(!x||!x.rn||!x.config) return;
+      const rn=String(x.rn), m=mem[rn]||{};
+      let n=Object.assign({},m);
+      if(m.g&&m.g<oggi){ n={gP:m.g,cfgP:m.cfg,guessP:!!m.guess}; }
+      n.g=oggi; n.cfg=String(x.config); n.guess=!!x.cfgGuess;
+      if(m.g===n.g&&m.cfg===n.cfg&&!!m.guess===n.guess) return;
+      mem[rn]=n; scrivi[prop+'/'+rn]=n;
+    });
+  });
+  if(!Object.keys(scrivi).length) return;
+  LS.set('abo_lettiieri',LETTI_IERI);
+  if(fdb&&LETTI_IERI_LETTI){ try{ fdb.ref('console/lettiieri').update(scrivi); }catch(e){} }
+}
 function applySlopeData(){
   const oggi=scatolaOggi();
   try{ lettiSlopeApplica(); }catch(e){}
@@ -5844,6 +5914,7 @@ function applySlopeData(){
   });
   // 4) correzione manuale della reception: l'ospite in partenza resta un'altra notte
   try{ prolungheApplica(oggi); }catch(e){}
+  try{ fermateComeIeri(oggi); }catch(e){}
   try{ stayBedOverrides(); }catch(e){}
   // 5) Letti mancanti: qualunque sia la fonte (La Scatola, file di Slope
   // incollato, piano del giorno), un arrivo o una fermata senza disposizione
@@ -5852,6 +5923,8 @@ function applySlopeData(){
   try{ Object.keys(DEMO).forEach(pp=>{ const d=DEMO[pp]; if(!d) return;
     [...(d.arrivi||[]),...(d.soggiorno||[])].forEach(x=>{ if(x&&!x.config){ const g=lettiDaPersone(Number(x.pax)||0); if(g){ x.config=g; x.cfgGuess=true; } } });
   }); }catch(e){}
+  // 6) Memoria della disposizione mostrata oggi: domani la usano le fermate.
+  try{ lettiIeriMemorizza(oggi); }catch(e){}
 }
 /* SI FERMA UN'ALTRA NOTTE (4/12/2026): il giorno della partenza l'ospite
    decide di restare. Finche' Slope non lo registra, la reception lo segna
