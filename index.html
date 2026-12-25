@@ -1171,6 +1171,10 @@ function stanzeSaslongFix(db){
   const L=db&&db.saslong; if(!Array.isArray(L)) return false;
   let ch=false;
   const NO=['402','404','392','292']; if(L.some(r=>NO.includes(String(r.rn)))){ db.saslong=L.filter(r=>!NO.includes(String(r.rn))); ch=true; }
+  // Tipologia come in Slope (25/12/2026): queste stanze pari sono Doppie, non Triple.
+  // Il segno tipoSlope fa correggere una volta sola: dopo, vale il backoffice.
+  const DOPPIE=['114','212','214','312','314','406','408'];
+  db.saslong.forEach(r=>{ if(DOPPIE.includes(String(r.rn))&&!r.tipoSlope){ r.type='Doppia'; r.tipoSlope=1; ch=true; } });
   if(ch) db.saslong.sort((a,b)=>(parseInt(a.rn)||0)-(parseInt(b.rn)||0));
   return ch;
 }
@@ -6422,7 +6426,7 @@ document.addEventListener('visibilitychange',function(){
 });
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-18.1';
+const APP_VERSIONE='2026-12-25.1';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
