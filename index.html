@@ -960,7 +960,7 @@ table.data .rn{font-family:var(--display);font-weight:700}
 .rg-vuote .rg-c{min-height:40px;padding:5px 3px}
 .rg-vuote .rg-c .n{font-size:15px}
 .rg-blink{animation:rgBlink 1.2s ease-in-out infinite}
-.rg-click{cursor:pointer;transition:transform .08s,box-shadow .08s}.rg-click:hover{transform:translateY(-1px);box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.rg-click{cursor:pointer;transition:transform .08s,box-shadow .08s}.rg-click:hover{box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .rp-back{position:fixed;inset:0;background:rgba(20,30,25,.45);z-index:900;display:flex;align-items:center;justify-content:center;padding:16px}
 .rp-box{background:#fff;border-radius:14px;max-width:480px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.3)}
 .rp-top{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:14px 14px 0 0}
@@ -3234,7 +3234,17 @@ function tickerFit(){ document.querySelectorAll('.tk-vp').forEach(vp=>{ const tr
    volta. Si torna in cima solo quando cambia davvero la vista (reparto o
    struttura), che e' il caso in cui ripartire dall'alto ha senso. */
 var VISTA_CORRENTE='';
+/* Un ridisegno a meta' scorrimento lo interrompe e riporta indietro la pagina
+   (beccheggio, 30/12/2026): si aspetta che lo scorrimento finisca. Un clic o un
+   tasto dopo lo scorrimento ridisegnano subito. */
+var SCROLL_ULTIMO=0, TOCCO_ULTIMO=0, RIDISEGNO_DOPO=0;
+addEventListener('scroll',function(){ SCROLL_ULTIMO=performance.now(); },{passive:true});
+['pointerdown','keydown','click'].forEach(function(ev){ addEventListener(ev,function(){ TOCCO_ULTIMO=performance.now(); },true); });
 function renderModule(){
+  clearTimeout(RIDISEGNO_DOPO);
+  if((SESSION.role+'|'+SESSION.prop)===VISTA_CORRENTE && SCROLL_ULTIMO>TOCCO_ULTIMO && performance.now()-SCROLL_ULTIMO<200){
+    RIDISEGNO_DOPO=setTimeout(renderModule,220); return;
+  }
   document.getElementById('modSub').textContent=giornoEtichetta(0)+' · '+((PROPS.find(p=>p.id===SESSION.prop)||{}).full||'')+(typeof scatolaStamp==='function'?' · '+scatolaStamp():'')+(typeof APP_VERSIONE!=='undefined'?' · v'+APP_VERSIONE:'');
   const bell=document.getElementById('tbBell'); if(bell) bell.innerHTML=dailyTaskBell();
   document.querySelectorAll('#propSwitch button').forEach(b=>b.classList.toggle('on',b.textContent===(PROPS.find(p=>p.id===SESSION.prop)||{}).name));
@@ -6426,7 +6436,7 @@ document.addEventListener('visibilitychange',function(){
 });
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-25.1';
+const APP_VERSIONE='2026-12-30.1';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
