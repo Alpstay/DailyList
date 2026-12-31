@@ -9,7 +9,7 @@ alla pagina per accendere il semaforo prima ancora di decifrare.
 
 Uso:
   python3 tools/costruisci.py CHIAVE uscita.json soggiorni1.txt[,soggiorni2.txt,...] \
-                              [intestatari1.txt,...] [letti1.txt,...]
+                              [intestatari1.txt,...] [letti1.txt,...] [parcheggi1.txt,...]
 
 Il terzo argomento sono le pagine di `curated_operational_stays`. Il quarto,
 facoltativo, le pagine di `curated_guest_stays`: servono solo a prendere il
@@ -21,6 +21,11 @@ Il quinto, pure facoltativo, le pagine di `curated_beds_daily`: la
 disposizione dei letti, che decide la biancheria da preparare e il controllo
 prima dell'arrivo. Fino a ottobre non esisteva e si tirava a indovinare dalla
 tipologia di camera.
+
+Il sesto, facoltativo, le pagine di `curated_extra_fruitions` filtrate sul
+servizio "Posto auto garantito" del Saslong: i posti auto del garage. Senza
+questo argomento si tengono i posti auto del file precedente, cosi' una lettura
+mancata non fa sparire auto che in garage ci sono.
 
 Ogni pagina e' la risposta grezza di La Scatola, cosi' come il sistema l'ha
 salvata su file: {"data":[...], "freshness":{...}, "page":{...}}.
@@ -165,6 +170,54 @@ def disposizione(percorsi):
     return out
 
 
+SERVIZIO_PARCHEGGIO = 'c87f9801-f262-4181-b9c3-9349af71eb5a'
+
+
+def parcheggi(percorsi):
+    """(reservation_id, order_id) -> auto. Una voce copre piu' notti con una
+    riga per notte: le auto sono il massimo in una notte, non la somma."""
+    notti, visti = {}, set()
+    for p in percorsi:
+        if not p:
+            continue
+        d = json.load(open(p, encoding='utf-8'))
+        if (d.get('page') or {}).get('truncated'):
+            print('ATTENZIONE: pagina dei parcheggi troncata: %s' % p, file=sys.stderr)
+        for r in (d.get('data') or []):
+            if r.get('extra_service_id') != SERVIZIO_PARCHEGGIO:
+                continue
+            voce = (r.get('extra_line_item_id'), r.get('position'), r.get('date'))
+            if voce in visti:
+                continue
+            visti.add(voce)
+            ordine = str(r.get('order_id') or '')
+            if not UUID.fullmatch(ordine):
+                raise SystemExit('order_id non valido nei parcheggi: %r' % ordine)
+            k = (str(r.get('lodging_reservation_id') or ''), ordine)
+            g = notti.setdefault(k, {})
+            g[r.get('date')] = g.get(r.get('date'), 0) + int(r.get('quantity') or 0)
+    return {k: max(g.values()) for k, g in notti.items() if max(g.values()) > 0}
+
+
+def parcheggi_precedenti(chiave, percorso):
+    """I posti auto del file gia' pubblicato: reservation_id -> auto."""
+    try:
+        d = json.load(open(percorso, encoding='utf-8'))
+        e = d['dati']
+        key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32,
+                         salt=base64.b64decode(e['salt']),
+                         iterations=e['iter']).derive(chiave.encode())
+        chiaro = json.loads(AESGCM(key).decrypt(
+            base64.b64decode(e['iv']), base64.b64decode(e['ct']),
+            d['finestra']['da'].encode()))
+        return {x['resId']: x['park'] for s in chiaro['strutture'].values()
+                for x in s['soggiorni'] if x.get('park')}
+    except Exception as err:
+        print('ATTENZIONE: posti auto precedenti non leggibili (%s)' % type(err).__name__,
+              file=sys.stderr)
+        return {}
+
+
 def cifra(payload, chiave, contesto):
     """AES-GCM con chiave derivata dalla password, stesso schema delle altre
     app AlpStay. `contesto` entra come dato autenticato: un file rimesso in
@@ -184,6 +237,7 @@ def main():
     chiave, uscita, percorsi = sys.argv[1], sys.argv[2], sys.argv[3].split(',')
     nomi = intestatari(sys.argv[4].split(',')) if len(sys.argv) > 4 else {}
     letti = disposizione(sys.argv[5].split(',')) if len(sys.argv) > 5 else {}
+    auto = parcheggi(sys.argv[6].split(',')) if len(sys.argv) > 6 and sys.argv[6] else None
     if len(chiave) < 12:
         raise SystemExit('chiave troppo corta: servono almeno 12 caratteri')
 
@@ -214,6 +268,20 @@ def main():
         if not freschezza:
             freschezza = (d.get('freshness') or {}).get('sources') or []
 
+    # Posti auto: sulla prenotazione se Slope la indica, altrimenti sulla prima
+    # camera dell'ordine (il parcheggio puo' essere venduto sull'ordine intero).
+    tutti = [x for s in strutture.values() for x in s['soggiorni']]
+    if auto is None:
+        prima = parcheggi_precedenti(chiave, uscita)
+        for x in tutti:
+            if prima.get(x['resId']):
+                x['park'] = prima[x['resId']]
+    else:
+        for (res, ordine), n in auto.items():
+            x = next((y for y in tutti if res and y['resId'] == res), None) \
+                or next((y for y in tutti if y['orderId'] == ordine), None)
+            if x:
+                x['park'] = x.get('park', 0) + n
     totale = sum(len(s['soggiorni']) for s in strutture.values())
     # Completo significa: tante righe quante ne dichiara La Scatola. Il cursore
     # dell'ultima pagina non dice nulla, perche' le pagine possono essere lette
@@ -248,6 +316,9 @@ def main():
         usciti = sum(1 for x in s['soggiorni'] if x['cout'] == giorno and x['stato'] == 'DEPARTED')
         print('RIEPILOGO   %-9s %4d soggiorni · oggi %d arrivi, %d partenze (%d gia\' uscite)'
               % (k, len(s['soggiorni']), arr, par, usciti), file=sys.stderr)
+    print('RIEPILOGO   garage: %d posti auto venduti nella finestra%s'
+          % (sum(x.get('park', 0) for x in tutti), '' if auto is not None else ' (dal file precedente)'),
+          file=sys.stderr)
     if incompleta:
         print('ATTENZIONE: elenco incompleto, mancano delle pagine', file=sys.stderr)
 

@@ -77,10 +77,22 @@ cifrare NON è in questo repository (è pubblico): viene data nel testo dell'att
    prima dell'arrivo. Vale lo stesso trucco dell'ordine inverso per la coda. Le
    prenotazioni senza righe letto in Slope restano senza: è normale.
 
+   **Posti auto (Saslong)**: `query_curated_view` sulla vista `curated_extra_fruitions` con
+   - `property_id eq 33333333-3333-4333-8333-333333333333`
+   - `extra_service_id eq c87f9801-f262-4181-b9c3-9349af71eb5a` (Posto auto garantito)
+   - `date gte G`
+   - `date lte G+30`
+   - `order_by date asc`, `limit 500`
+
+   Serve alla scheda Garage della reception. La risposta è piccola: chiedi il
+   salvataggio su file (`_save_result_to_file: true`). Se resta nel messaggio, non
+   ricopiarla: ometti il sesto argomento al passo 4 e il costruttore tiene i posti
+   auto del file precedente. Non è un errore e non ferma i passi dopo.
+
 4. **Costruzione**, dalla cartella del repository:
 
    ```
-   python3 tools/costruisci.py "<CHIAVE>" scatola.json "soggiorni1.txt,..." "intestatari1.txt,..." "letti1.txt,..."
+   python3 tools/costruisci.py "<CHIAVE>" scatola.json "soggiorni1.txt,..." "intestatari1.txt,..." "letti1.txt,..." "parcheggi1.txt"
    ```
 
    Legge le righe `RIEPILOGO` su stderr: il totale deve coincidere con `page.total`.

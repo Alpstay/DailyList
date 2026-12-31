@@ -654,6 +654,13 @@ details.rec-actions.rp:not([open]) .rp-sum::after{transform:rotate(-90deg)}
 .assigned{max-width:440px;margin:14px auto 0}
 .tab.tab-wa{color:#128C7E;font-weight:700}
 .imp-table td,.imp-table th{vertical-align:top}
+.gar-top{display:flex;align-items:center;gap:10px;font-size:20px;margin:6px 0 10px}
+.gar-top .chip{font-size:14px;padding:4px 12px}
+.gar-card .rn{max-width:120px;overflow-wrap:anywhere}
+#garRoom,#garPosti{flex-basis:92px}
+.gar-n{font-family:var(--display);font-weight:800;font-size:18px;white-space:nowrap}
+.gar-b{min-height:34px;min-width:38px;font-size:13px!important}
+.gar-zero{opacity:.6}
 .chip.pl-btn{background:#eef4f9;border:1px solid #9cb9d6;color:#1f4e79;cursor:pointer;font-weight:700}
 .movecard.pl-card{border-left:4px solid #9cb9d6;background:#f7fafd}
 .aiuto{border:2px solid #c98a2b;background:#fff8ec;border-radius:14px;padding:14px 16px;margin:0 0 16px}
@@ -2732,7 +2739,8 @@ function initFirebase(){ try{ if(!firebaseApp())return false; fdb=firebase.datab
   fdb.ref('console/aiuto11').on('value',snap=>{ const v=snap.val()||{}; AIUTO11=Object.assign({saslong:{},hartmann:{},acadia:{}},v); LS.set('abo_aiuto11',AIUTO11); if(SESSION.role==='reception')renderModule(); });
   fdb.ref('console/impegno').on('value',snap=>{ const v=snap.val(); if(v&&typeof v==='object'){ IMPEGNO=Object.assign({saslong:{},hartmann:{},acadia:{}},v); LS.set('abo_impegno',IMPEGNO); } });
   fdb.ref('console/bedplan').on('value',snap=>{ const v=snap.val(); BEDPLAN=v&&typeof v==='object'?Object.assign({saslong:{},hartmann:{},acadia:{}},v):{saslong:{},hartmann:{},acadia:{}}; LS.set('abo_bedplan',BEDPLAN);
-    const va=(v&&v._arr&&typeof v._arr==='object')?v._arr:{}; BEDARR=Object.assign({saslong:{},hartmann:{},acadia:{}},va); LS.set('abo_bedarr',BEDARR); try{ applySlopeData(); }catch(e){} if(SESSION.role)renderModule(); });
+    const va=(v&&v._arr&&typeof v._arr==='object')?v._arr:{}; BEDARR=Object.assign({saslong:{},hartmann:{},acadia:{}},va); LS.set('abo_bedarr',BEDARR);
+    GARAGE=(v&&v._garage&&typeof v._garage==='object')?v._garage:{}; LS.set('abo_garage',GARAGE); try{ applySlopeData(); }catch(e){} if(SESSION.role)renderModule(); });
   // Uscite battute in reception: devono arrivare ai piani in pochi secondi.
   // Oggetti smarriti: le foto stanno qui, non in un gruppo WhatsApp.
   fdb.ref('smarriti').on('value',snap=>{ const v=snap.val()||{};
@@ -2846,7 +2854,7 @@ const RESET_FB=['console/ticker','console/slopedata','console/dailyplan',
 // valore solo se arriva qualcosa, e un nodo cancellato non arriva.
 const RESET_LS=['abo_ticker','abo_slopedata','abo_sloperes','abo_sloperesat',
   'abo_dailyplan','abo_dailytask','abo_roomstatus','abo_planningdone',
-  'abo_roomoverride','abo_smarriti','abo_uscite','abo_cleanlog','abo_repairlog','abo_bedplan','abo_bedarr','abo_impegno','abo_eseguiti','abo_lettiieri'];
+  'abo_roomoverride','abo_smarriti','abo_uscite','abo_cleanlog','abo_repairlog','abo_bedplan','abo_bedarr','abo_garage','abo_impegno','abo_eseguiti','abo_lettiieri'];
 /* AZZERAMENTO DI APERTURA STAGIONE
    1 dicembre 2026: la struttura parte da zero. Tutto quello che c'e' nel
    database e' frutto delle prove — stanze in rifacimento, guasti aperti,
@@ -3281,6 +3289,141 @@ function logoutAccount(){
 }
 
 /* =========================================================
+   GARAGE · posti auto dello Smart Hotel Saslong (31/12/2026)
+   Tutto e' tenuto per ORDINE di Slope (orderId, mai modificato): il posto auto
+   si vende sull'ordine, che puo' comprendere piu' camere.
+   Tre fonti, dalla piu' forte:
+   1. la correzione della reception (console/bedplan/_garage/<orderId>);
+   2. La Scatola: la voce "Posto auto garantito" (campo park del soggiorno);
+   3. GARAGE_BASE: parcheggi venduti prima che La Scatola esponesse gli extra.
+      ok:1 = voce letta; senza ok = dedotta dagli importi, da confermare;
+      ver:1 = importo che non si scompone, da guardare in Slope (non conta).
+   Le prenotazioni annullate spariscono da sole: senza soggiorno non c'e' auto.
+   Il repository e' pubblico: qui ci sono solo ID e numero di auto, mai camere,
+   date o nomi.
+   ========================================================= */
+const GARAGE_BASE={
+  'd84dfb1c-9bba-4f19-bcc7-29f4b0fb6c14':{n:1},
+  'b5a4c43c-61cd-40f0-8a21-a8e557af16fc':{n:2},
+  '108790fe-31c8-4f49-abcb-fca85358e728':{n:1},
+  '4b7c2afc-97cd-47fd-b00b-71628179f4a9':{n:1},
+  '8f5bfc11-25c1-4b95-8b90-978d26d08360':{n:1},
+  '55ae08d4-cfb1-49ac-88ef-96701c20dbec':{n:1},
+  '4b5092af-c897-4894-a472-b862d4c87f0c':{n:1},
+  'c10bd5c6-8160-454e-9da1-f95464908011':{n:1,ok:1},
+  '47097465-59da-453e-9e43-caffe31909ce':{n:1,ok:1},
+  '293ea04a-16e2-4a2c-911f-f7cd01a1c0e4':{n:1},
+  '4e947a24-798f-42d6-8fba-6883a0dc78a3':{n:1},
+  '275175ac-a374-47f1-a0a1-9cecadb0f2e0':{n:1},
+  '11d3c493-a75b-447d-a6b4-13fc07d0ebf4':{n:1},
+  'cdecfe6b-b396-4f27-ac20-2cec45f9e7d9':{n:1},
+  'f3e82ba7-6182-4763-8cbc-a8b111b917f5':{n:1},
+  '55933625-5b07-402d-b86b-bbb92f1e4f4f':{n:1},
+  '6d389fe4-4505-43bd-aa96-57993740fb05':{n:2},
+  '8da71514-2cc3-4371-a120-9de4cf398ccf':{n:1},
+  '06dde2df-f2ce-4fda-b9f5-2b1b3d98b02d':{n:2},
+  'd4e867bb-abc9-4f1a-a975-cce86726e01b':{n:1},
+  'e2548914-e193-4fdb-841a-ce08a07ccc07':{n:1},
+  '256d7c7e-ce9d-4c5c-94d5-2282d78e1b5d':{n:2},
+  '61232af7-ae96-4e22-94a1-d4ef78fc7d75':{n:1},
+  'e40bfbe7-5c7a-44e0-a8de-c07401a4c687':{n:1},
+  '49fcb4c2-275d-4d38-a36e-ab72cf65a8f8':{n:1,ok:1},
+  '3331770c-b3f8-4a7e-b590-98080338d0c0':{n:1},
+  '9a7286ef-1927-49fb-ac10-5ea24089fe6b':{n:1},
+  'fb869690-807b-4929-a834-53320d03cf42':{n:1},
+  'd285d6be-32f3-48d0-b3f2-3e87b555219b':{n:1},
+  '4b4ac4dd-6ded-4739-80b7-22f44789053b':{n:1},
+  '0397d42f-4236-42fc-9cb8-555d492dd250':{n:1},
+  '00a78dc1-97b0-4cca-931f-f677453f5ede':{n:1},
+  'a74b0861-91af-4dd4-b9e2-8161a0a15927':{n:1},
+  '95259695-3aef-4446-8e16-a262f73f1b30':{n:6},
+  '870d8515-5b35-47db-a3dd-efbff7693fc8':{n:1},
+  'b4dc7c13-7b99-41a2-8ae2-3e8d8525b295':{n:1,ok:1},
+  '4f7b2569-0725-4d6d-9492-8e03306e8c52':{n:1},
+  'de40cfbe-b772-44cb-85f7-09be065b1f7a':{n:1},
+  '29117a7b-1756-491e-88fd-0ac14ab39f76':{n:0,ver:1},
+  'c205b088-aea5-41d7-ab46-7553d6961643':{n:0,ver:1}
+};
+Object.assign(I18N.it,{tab_gar:'🅿️ Garage',gar_h:'Posti auto in garage',gar_occ:'{0} auto stanotte',gar_of:'{0} auto su {1} posti',
+  gar_free:'{0} liberi',gar_full:'Completo',gar_over:'{0} oltre la capienza',gar_nocap:'Quanti posti ha il garage? Scrivilo qui per vedere quelli liberi.',
+  gar_posti:'Posti',gar_save:'Salva',gar_none:'Nessuna auto per questa notte',gar_out:'Escono in giornata',gar_next:'Prossimi arrivi con auto',
+  gar_conf:'✓ Confermato',gar_ded:'Da confermare in Slope',gar_ver:'Parcheggio da verificare in Slope',gar_by:'{0} · {1}',
+  gar_ok:'✓ Conferma',gar_no:'Togli',gar_undo:'Annulla modifica',gar_add:'Aggiungi auto',gar_room:'Camera',gar_nostay:'Nessun ospite nella camera {0} questa notte.',
+  gar_err:'Il garage NON è stato salvato per gli altri dispositivi. Errore: {0}',gar_tbd:'da assegnare',gar_auto:'{0} auto',
+  gar_help:'Mostra i soggiorni presenti in La Scatola: circa 30 giorni da oggi. I parcheggi più lontani compaiono da soli quando si avvicinano.'});
+Object.assign(I18N.en,{tab_gar:'🅿️ Garage',gar_h:'Garage parking spots',gar_occ:'{0} cars tonight',gar_of:'{0} cars of {1} spots',
+  gar_free:'{0} free',gar_full:'Full',gar_over:'{0} over capacity',gar_nocap:'How many spots does the garage have? Enter it here to see the free ones.',
+  gar_posti:'Spots',gar_save:'Save',gar_none:'No cars for this night',gar_out:'Leaving during the day',gar_next:'Next arrivals with a car',
+  gar_conf:'✓ Confirmed',gar_ded:'To be confirmed in Slope',gar_ver:'Check in Slope for parking',gar_by:'{0} · {1}',
+  gar_ok:'✓ Confirm',gar_no:'Remove',gar_undo:'Undo change',gar_add:'Add car',gar_room:'Room',gar_nostay:'No guest in room {0} on this night.',
+  gar_err:'The garage was NOT saved for the other devices. Error: {0}',gar_tbd:'to be assigned',gar_auto:'{0} car(s)',
+  gar_help:'Shows the stays in La Scatola: about 30 days from today. Later bookings appear by themselves as they get closer.'});
+let GARAGE=LS.get('abo_garage',null)||{};
+const garageAttivo=prop=>prop==='saslong';
+// Un ordine con i suoi soggiorni -> le auto che gli spettano.
+function garageOrdini(prop){
+  const m={};
+  (SLOPE_RES[prop]||[]).forEach(r=>{
+    const k=r.orderId||r.resId; if(!k||r.opt) return;
+    const o=m[k]||(m[k]={id:k,sog:[],park:0,cin:r.cin,cout:r.cout,guest:''});
+    o.sog.push(r); o.park+=Number(r.park)||0;
+    if(r.cin<o.cin) o.cin=r.cin; if(r.cout>o.cout) o.cout=r.cout;
+    if(!o.guest) o.guest=nomeOspite(r.guest);
+  });
+  return Object.keys(m).map(k=>{
+    const o=m[k], man=GARAGE[k], b=GARAGE_BASE[k];
+    o.man=(man&&typeof man==='object')?man:null;
+    o.n=o.man?(Number(o.man.n)||0):(o.park||(b?b.n:0));
+    o.ok=o.man?true:(o.park>0||!!(b&&b.ok));
+    o.ver=!o.man&&!o.park&&!!(b&&b.ver);
+    o.rn=[...new Set(o.sog.map(r=>r.rn||t('gar_tbd')))].sort((x,y)=>(parseInt(x)||9999)-(parseInt(y)||9999)).join(' / ');
+    return o;
+  }).filter(o=>o.n>0||o.ver||o.man);
+}
+const garageNotte=(o,g)=>o.sog.some(r=>r.cin<=g&&g<r.cout&&r.stato!=='DEPARTED');
+function garageAuto(prop,g){ return garageOrdini(prop).filter(o=>garageNotte(o,g)).reduce((a,o)=>a+o.n,0); }
+function garageScrivi(chiave,v){
+  if(v==null) delete GARAGE[chiave]; else GARAGE[chiave]=v;
+  LS.set('abo_garage',GARAGE);
+  if(fdb){ const fine=err=>{ if(err) alert(t('gar_err',(err&&err.code)||String(err))); };
+    try{ const ref=fdb.ref('console/bedplan/_garage/'+chiave); v==null?ref.remove(fine):ref.set(v,fine); }catch(e){ fine(e); } }
+  renderModule();
+}
+function garageSet(id,n){ garageScrivi(id,{n:Math.max(0,Math.min(20,n)),by:SESSION.name||'Reception',at:scatolaOggi()+' '+nowHM()}); }
+function garageAnnulla(id){ garageScrivi(id,null); }
+function garagePosti(){ const n=parseInt((document.getElementById('garPosti')||{}).value,10); if(n>0&&n<1000) garageScrivi('_posti',n); }
+function garageAggiungi(){
+  const prop=SESSION.prop, g=giornoDi(RECDAY), rn=String((document.getElementById('garRoom')||{}).value||'').trim(); if(!rn) return;
+  const r=(SLOPE_RES[prop]||[]).find(x=>String(x.rn)===rn&&!x.opt&&x.cin<=g&&g<x.cout&&x.stato!=='DEPARTED');
+  if(!r){ alert(t('gar_nostay',rn)); return; }
+  const id=r.orderId||r.resId, o=garageOrdini(prop).find(x=>x.id===id);
+  garageSet(id,(o?o.n:0)+1);
+}
+function garageCard(o){
+  const gg=iso=>iso.slice(8,10)+'/'+iso.slice(5,7);
+  const stato=o.ver?`<span class="chip crit">${t('gar_ver')}</span>`:(o.ok?`<span class="chip ok">${t('gar_conf')}</span>`:`<span class="chip warn">${t('gar_ded')}</span>`);
+  const b=(txt,js)=>`<button class="chip pl-btn gar-b" onclick="${js}">${txt}</button>`;
+  return `<div class="movecard gar-card${o.n?'':' gar-zero'}"><div class="rn">${escHtml(o.rn)}</div><div class="body">${o.guest?`<div class="guest">${escHtml(o.guest)}</div>`:''}<div class="meta">${gg(o.cin)} → ${gg(o.cout)}</div>
+    <div class="chips">${stato}${o.man?`<span class="chip">${escHtml(t('gar_by',o.man.by||'',o.man.at||''))}</span>`:''}</div>
+    <div class="chips">${!o.ok&&!o.ver?b(t('gar_ok'),`garageSet('${o.id}',${o.n})`):''}${b('−',`garageSet('${o.id}',${o.n-1})`)}${b('+',`garageSet('${o.id}',${o.n+1})`)}${o.n||o.ver?b(t('gar_no'),`garageSet('${o.id}',0)`):''}${o.man?b(t('gar_undo'),`garageAnnulla('${o.id}')`):''}</div></div>
+    <div class="right"><div class="gar-n">🚗 ${o.n}</div></div></div>`;
+}
+function viewGarage(prop){
+  const g=giornoDi(RECDAY), tutti=garageOrdini(prop).sort((a,b)=>(parseInt(a.rn)||9999)-(parseInt(b.rn)||9999));
+  const notte=tutti.filter(o=>garageNotte(o,g)), fuori=tutti.filter(o=>o.n>0&&o.cout===g);
+  const poi=tutti.filter(o=>(o.n>0||o.ver)&&o.cin>g).sort((a,b)=>a.cin<b.cin?-1:a.cin>b.cin?1:0);
+  const n=notte.reduce((a,o)=>a+o.n,0), cap=Number(GARAGE._posti)||0, lib=cap-n;
+  const testa=cap?`<b>${t('gar_of',n,cap)}</b><span class="chip ${lib>0?'ok':'crit'}">${lib>0?t('gar_free',lib):(lib===0?t('gar_full'):t('gar_over',-lib))}</span>`:`<b>${t('gar_occ',n)}</b>`;
+  if(!(SLOPE_RES[prop]||[]).length) return `<h2 class="sec">${t('gar_h')}</h2><div class="rg-nodata">⚠️ ${t('rg_nodata')}</div>`;
+  return `<h2 class="sec">${t('gar_h')}</h2>${recDateBar()}<div class="gar-top">${testa}</div>
+    <div class="ra-block">${cap?'':`<div class="ls-help">${t('gar_nocap')}</div>`}<div class="ra-row"><input id="garRoom" class="ra-inp sm" inputmode="numeric" placeholder="${t('gar_room')}" aria-label="${t('gar_room')}"><button class="ra-btn" onclick="garageAggiungi()">${t('gar_add')}</button>
+    <input id="garPosti" class="ra-inp sm" inputmode="numeric" placeholder="${t('gar_posti')}" aria-label="${t('gar_posti')}" value="${cap||''}"><button class="ra-btn sm" onclick="garagePosti()">${t('gar_save')}</button></div></div>
+    ${notte.length?notte.map(garageCard).join(''):`<div class="empty">${t('gar_none')}</div>`}
+    ${fuori.length?`<h2 class="sec">${t('gar_out')}</h2>`+fuori.map(o=>`<div class="movecard"><div class="rn">${escHtml(o.rn)}</div><div class="body"><div class="guest">${escHtml(o.guest)}</div></div><div class="right"><div class="gar-n">🚗 ${o.n}</div></div></div>`).join(''):''}
+    ${poi.length?`<h2 class="sec">${t('gar_next')}</h2>`+poi.map(garageCard).join(''):''}
+    <div class="ls-help" style="margin-top:8px">${t('gar_help')}</div>`;
+}
+/* =========================================================
    RECEPTION
    ========================================================= */
 function attChips(att){ return (att||[]).map(a=>`<span class="chip ${a.lvl}">${a.ic} ${t(a.tk)}</span>`).join(''); }
@@ -3293,9 +3436,12 @@ function viewReception(){
     <button class="tab ${RECTAB==='partenze'?'on':''}" onclick="setRecTab('partenze')">${t('tab_dep')}<span class="n">${depDay.length}</span></button>
     <button class="tab ${RECTAB==='chiavi'?'on':''}" onclick="setRecTab('chiavi')">${t('tab_keys')}</button>
     <button class="tab ${RECTAB==='letti'?'on':''}" onclick="setRecTab('letti')">${t('tab_beds')}${(function(){const n=bedRichiesteAperte(SESSION.prop).length;return n?`<span class="n hot">${n}</span>`:'';})()}</button>
+    ${garageAttivo(SESSION.prop)?`<button class="tab ${RECTAB==='garage'?'on':''}" onclick="setRecTab('garage')">${t('tab_gar')}<span class="n">${garageAuto(SESSION.prop,giornoDi(RECDAY))}</span></button>`:''}
   </div>`;
   let inner='';
-  if(RECTAB==='arrivi'){
+  if(RECTAB==='garage'&&garageAttivo(SESSION.prop)){
+    inner=viewGarage(SESSION.prop);
+  } else if(RECTAB==='arrivi'){
     inner=`<div class="sec-row"><h2 class="sec">${t(RECDAY===0?'arr_h':'arr_h_day')}</h2><button class="printbtn" onclick="printList('arrivi')">${t('pr_print')}</button></div>${recDateBar()}`+
       (arrDay.length?arrDay.map(a=>{
         const st=roomStatus(a.rn);
@@ -6436,7 +6582,7 @@ document.addEventListener('visibilitychange',function(){
 });
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-30.1';
+const APP_VERSIONE='2026-12-31.1';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
@@ -6581,7 +6727,8 @@ function scatolaApplicaDati(dati,fonte){
           inAt:String(x.inAt||''), outAt:String(x.outAt||''),
           state:(String(x.stato||'')==='DEPARTED'?'Check-out effettuato':''),
           channel:'', agency:'', tax:0,
-          opt:x.opt===true, over:x.over===true, noRoom:!rn
+          opt:x.opt===true, over:x.over===true, noRoom:!rn,
+          park:Number(x.park)||0   // posti auto letti da La Scatola (31/12/2026)
         });
         if(rn&&(cin===oggi||cout===oggi||(cin<oggi&&cout>oggi))){
           idx[rn]={resId:String(x.resId||''),orderId:String(x.orderId||''),
