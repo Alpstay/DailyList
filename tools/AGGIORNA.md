@@ -80,11 +80,19 @@ cifrare NON è in questo repository (è pubblico): viene data nel testo dell'att
    **Posti auto (Saslong)**: `query_curated_view` sulla vista `curated_extra_fruitions` con
    - `property_id eq 33333333-3333-4333-8333-333333333333`
    - `extra_service_id eq c87f9801-f262-4181-b9c3-9349af71eb5a` (Posto auto garantito)
-   - `date gte G`
+   - `date gte G-30`
    - `date lte G+30`
    - `order_by date asc`, `limit 500`
 
-   Serve alla scheda Garage della reception. La risposta è piccola: chiedi il
+   Poi una seconda lettura, stessa vista, stessa struttura e stesso servizio, con
+   `quantity gt 1`, `date gte G-365`, `date lt G-30`. Passa tutti i file al sesto
+   argomento, separati da virgola, e segui `next_cursor` se non è nullo.
+
+   Perché indietro nel tempo: Slope può scrivere tutte le notti in una riga sola
+   (quantità 3 = 3 notti di un'auto) datata all'arrivo o al giorno della vendita.
+   Leggendo solo da oggi, l'auto sparirebbe dal garage mentre è ancora dentro.
+
+   Serve alla scheda Garage e ai tablet dei posti auto. Chiedi il
    salvataggio su file (`_save_result_to_file: true`). Se resta nel messaggio, non
    ricopiarla: ometti il sesto argomento al passo 4 e il costruttore tiene i posti
    auto del file precedente. Non è un errore e non ferma i passi dopo.
@@ -92,7 +100,7 @@ cifrare NON è in questo repository (è pubblico): viene data nel testo dell'att
 4. **Costruzione**, dalla cartella del repository:
 
    ```
-   python3 tools/costruisci.py "<CHIAVE>" scatola.json "soggiorni1.txt,..." "intestatari1.txt,..." "letti1.txt,..." "parcheggi1.txt"
+   python3 tools/costruisci.py "<CHIAVE>" scatola.json "soggiorni1.txt,..." "intestatari1.txt,..." "letti1.txt,..." "parcheggi1.txt,parcheggi2.txt"
    ```
 
    Legge le righe `RIEPILOGO` su stderr: il totale deve coincidere con `page.total`.

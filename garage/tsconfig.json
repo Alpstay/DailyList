@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "ES2020", "lib": ["ES2022", "DOM", "DOM.Iterable"], "module": "ESNext",
+    "strict": true, "noUncheckedIndexedAccess": true, "noUnusedLocals": true,
+    "types": [], "rootDir": ".", "outDir": "..", "newLine": "lf"
+  },
+  "files": ["garage-core.ts", "garage-tablet.ts"]
+}

@@ -13,10 +13,12 @@
  *  - scatola.json, che e' il dato del giorno e deve arrivare fresco;
  *  - Firebase, che e' in tempo reale e ha una sua gestione offline.
  */
-const CACHE = 'dailylist-v1';
+const CACHE = 'dailylist-v2';
 const BASE = new URL('./', self.location).pathname;
 const GUSCIO = [BASE, BASE + 'index.html', BASE + 'manifest.webmanifest',
-                BASE + 'icon-192.png', BASE + 'icon-512.png'];
+                BASE + 'icon-192.png', BASE + 'icon-512.png',
+                // tablet dei posti auto: devono riaprirsi anche senza rete
+                BASE + 'posto.html', BASE + 'garage-core.js', BASE + 'garage-tablet.js'];
 
 self.addEventListener('install', e => {
   // addAll fallisce tutto se un solo file manca: qui si prende quello che c'e'.
@@ -57,6 +59,8 @@ self.addEventListener('fetch', e => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then(hit => hit || caches.match(BASE + 'index.html')))
+      .catch(() => caches.match(req).then(hit => hit || (url.pathname.endsWith('/posto.html')
+        ? caches.match(BASE + 'posto.html')      // un tablet non deve mai finire sull'accesso staff
+        : caches.match(BASE + 'index.html'))))
   );
 });

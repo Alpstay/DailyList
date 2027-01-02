@@ -18,6 +18,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.0/firebase-app-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.0/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.0/firebase-auth-compat.js"></script>
+<script src="garage-core.js?v=20270102"></script>
 <style>
 :root{
   --ink:#1c2522; --slate:#39433f; --muted:#717975; --muted2:#a5aba7;
@@ -657,7 +658,29 @@ details.rec-actions.rp:not([open]) .rp-sum::after{transform:rotate(-90deg)}
 .gar-top{display:flex;align-items:center;gap:10px;font-size:20px;margin:6px 0 10px}
 .gar-top .chip{font-size:14px;padding:4px 12px}
 .gar-card .rn{max-width:120px;overflow-wrap:anywhere}
-#garRoom,#garPosti{flex-basis:92px}
+#garRoom{flex-basis:92px}
+.gar-map{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 12px}
+@media(max-width:640px){.gar-map{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.gar-p{text-align:left;min-height:92px;padding:9px 11px;border:1px solid var(--line);border-top:4px solid #5b7793;border-radius:10px;background:var(--paper);color:var(--ink);cursor:pointer;min-width:0}
+.gar-p b{font-family:var(--display);font-size:22px;line-height:1}
+.gar-p span{display:block;font-size:13px;font-weight:600;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gar-p small{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gar-p.libero{border-top-color:var(--green);border-style:solid dashed dashed} .gar-p.libero span{color:var(--green)}
+.gar-p.uscita{border-top-color:var(--amber);background:var(--amber-bg)} .gar-p.uscita span{color:var(--amber)}
+.gar-p.blocco{border-top-color:var(--muted);background:var(--line2)}
+.gar-p.urto{border-top-color:var(--red);background:var(--red-bg)}
+.gar-p.sel{box-shadow:0 0 0 2px var(--acc)}
+.gar-pan,.gar-tab{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:14px;margin:0 0 14px}
+.gar-pan h3{font-family:var(--display);font-size:19px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
+.gar-riga{border-top:1px solid var(--line2);padding:10px 0}
+.gar-riga .ra-row,.gar-man .ra-row{margin-top:8px;flex-wrap:wrap}
+.gar-man input[type=date]{flex:0 0 150px;width:150px}
+.gar-sel{min-height:36px;border:1px solid #9cb9d6;border-radius:9px;background:#eef4f9;color:#1f4e79;font:700 14px var(--body);padding:0 8px}
+.gar-av{border-left:4px solid var(--red);background:var(--red-bg);border-radius:8px;padding:10px 12px;margin:0 0 10px;font-size:14px}
+.gar-tab summary{cursor:pointer;font-family:var(--display);font-weight:700;font-size:17px}
+.gar-tr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line2);padding:8px 0;font-size:14px}
+.gar-tr b{font-family:var(--display);font-size:18px;min-width:28px}.gar-tr code{font:700 17px ui-monospace,monospace;letter-spacing:.12em}
+.gar-tr .vis{flex:1;min-width:120px;color:var(--muted)}
 .gar-n{font-family:var(--display);font-weight:800;font-size:18px;white-space:nowrap}
 .gar-b{min-height:34px;min-width:38px;font-size:13px!important}
 .gar-zero{opacity:.6}
@@ -2740,7 +2763,7 @@ function initFirebase(){ try{ if(!firebaseApp())return false; fdb=firebase.datab
   fdb.ref('console/impegno').on('value',snap=>{ const v=snap.val(); if(v&&typeof v==='object'){ IMPEGNO=Object.assign({saslong:{},hartmann:{},acadia:{}},v); LS.set('abo_impegno',IMPEGNO); } });
   fdb.ref('console/bedplan').on('value',snap=>{ const v=snap.val(); BEDPLAN=v&&typeof v==='object'?Object.assign({saslong:{},hartmann:{},acadia:{}},v):{saslong:{},hartmann:{},acadia:{}}; LS.set('abo_bedplan',BEDPLAN);
     const va=(v&&v._arr&&typeof v._arr==='object')?v._arr:{}; BEDARR=Object.assign({saslong:{},hartmann:{},acadia:{}},va); LS.set('abo_bedarr',BEDARR);
-    GARAGE=(v&&v._garage&&typeof v._garage==='object')?v._garage:{}; LS.set('abo_garage',GARAGE); try{ applySlopeData(); }catch(e){} if(SESSION.role)renderModule(); });
+    GARAGE=(v&&v._garage&&typeof v._garage==='object')?v._garage:{}; GARLETTO=true; LS.set('abo_garage',GARAGE); garageTraPoco(); try{ applySlopeData(); }catch(e){} if(SESSION.role)renderModule(); });
   // Uscite battute in reception: devono arrivare ai piani in pochi secondi.
   // Oggetti smarriti: le foto stanno qui, non in un gruppo WhatsApp.
   fdb.ref('smarriti').on('value',snap=>{ const v=snap.val()||{};
@@ -3358,6 +3381,18 @@ Object.assign(I18N.en,{tab_gar:'🅿️ Garage',gar_h:'Garage parking spots',gar
   gar_ok:'✓ Confirm',gar_no:'Remove',gar_undo:'Undo change',gar_add:'Add car',gar_room:'Room',gar_nostay:'No guest in room {0} on this night.',
   gar_err:'The garage was NOT saved for the other devices. Error: {0}',gar_tbd:'to be assigned',gar_auto:'{0} car(s)',
   gar_help:'Shows the stays in La Scatola: about 30 days from today. Later bookings appear by themselves as they get closer.'});
+Object.assign(I18N.it,{gar_sub:'{0} liberi su {1}',gar_free1:'Libero',gar_outs:'Parte oggi',gar_outd:'Parte',gar_until:'fino al {0}',gar_from:'dal {0}',gar_spot:'Posto {0}',gar_move:'Posto',gar_nospot:'— scegli —',
+  gar_exit:'🚗 Auto uscita',gar_exit_undo:'Annulla uscita',gar_exited:'Auto uscita {0}',gar_lab:'Scritta sul tablet',gar_lab_save:'Salva scritta',gar_hand:'Scelto a mano',gar_auto_b:'Torna automatico',
+  gar_man_h:'Occupa questo posto a mano',gar_man_t:'Nome, targa o motivo',gar_man_b:'Occupa',gar_man_del:'Libera',gar_man_by:'Occupato a mano',gar_man_err:'Scrivi un testo e due date: la fine deve venire dopo l\'inizio.',gar_man_busy:'In quei giorni il posto {0} è già di {1}. Sposta prima quell\'auto.',
+  gar_busy:'Il posto {0} in quei giorni è di {1}, che è già in casa o è stato fissato a mano. Sposta prima quell\'auto.',gar_senza:'Senza posto: {0}. Il garage è pieno in quei giorni: sposta un\'auto o avvisa l\'ospite.',gar_urto:'Posto {0}: due auto negli stessi giorni ({1}). Spostane una.',gar_low:'Nei prossimi 7 giorni restano pochi posti: {0}.',
+  gar_tab_h:'Tablet dei posti auto',gar_tab_p:'Su ogni tablet imposta il suo link come pagina iniziale dell\'app kiosk. Il PIN si scrive una volta sola. I tablet si aggiornano finché almeno una postazione Reception è aperta.',gar_tab_link:'Copia link',gar_tab_ok:'Copiato ✓',gar_tab_new:'Nuovo PIN',gar_tab_conf:'Cambiare il PIN del posto {0}? Il tablet lo chiederà di nuovo.',gar_tab_on:'In linea',gar_tab_off:'Spento o senza rete da {0}',gar_tab_mai:'Mai collegato',
+  gar_tab_err:'I tablet non ricevono i dati: nel database mancano le regole «garagetab» e «garagevivi» (vedi garage/LEGGIMI.md). Codice: {0}',gar_core:'Il motore dei posti non si è caricato: ricarica la pagina.',gar_wait:'Calcolo i PIN…',gar_guest:'Ospite'});
+Object.assign(I18N.en,{gar_sub:'{0} free of {1}',gar_free1:'Free',gar_outs:'Leaves today',gar_outd:'Leaves',gar_until:'until {0}',gar_from:'from {0}',gar_spot:'Spot {0}',gar_move:'Spot',gar_nospot:'— choose —',
+  gar_exit:'🚗 Car left',gar_exit_undo:'Undo',gar_exited:'Car left {0}',gar_lab:'Text on the tablet',gar_lab_save:'Save text',gar_hand:'Chosen by hand',gar_auto_b:'Back to automatic',
+  gar_man_h:'Occupy this spot by hand',gar_man_t:'Name, plate or reason',gar_man_b:'Occupy',gar_man_del:'Free up',gar_man_by:'Occupied by hand',gar_man_err:'Enter a text and two dates: the end must be after the start.',gar_man_busy:'Spot {0} already belongs to {1} on those days. Move that car first.',
+  gar_busy:'Spot {0} belongs to {1} on those days, who is in house or was placed by hand. Move that car first.',gar_senza:'Without a spot: {0}. The garage is full on those days: move a car or tell the guest.',gar_urto:'Spot {0}: two cars on the same days ({1}). Move one.',gar_low:'Few spots left in the next 7 days: {0}.',
+  gar_tab_h:'Parking spot tablets',gar_tab_p:'Set each link as the start page of the kiosk app on its tablet. The PIN is entered once. Tablets update while at least one Reception screen is open.',gar_tab_link:'Copy link',gar_tab_ok:'Copied ✓',gar_tab_new:'New PIN',gar_tab_conf:'Change the PIN of spot {0}? The tablet will ask for it again.',gar_tab_on:'Online',gar_tab_off:'Off or no network for {0}',gar_tab_mai:'Never connected',
+  gar_tab_err:'Tablets receive no data: the database is missing the "garagetab" and "garagevivi" rules (see garage/LEGGIMI.md). Code: {0}',gar_core:'The parking engine did not load: reload the page.',gar_wait:'Calculating PINs…',gar_guest:'Guest'});
 let GARAGE=LS.get('abo_garage',null)||{};
 const garageAttivo=prop=>prop==='saslong';
 // Un ordine con i suoi soggiorni -> le auto che gli spettano.
@@ -3376,6 +3411,7 @@ function garageOrdini(prop){
     o.n=o.man?(Number(o.man.n)||0):(o.park||(b?b.n:0));
     o.ok=o.man?true:(o.park>0||!!(b&&b.ok));
     o.ver=!o.man&&!o.park&&!!(b&&b.ver);
+    o.partito=o.sog.every(r=>r.stato==='DEPARTED');
     o.rn=[...new Set(o.sog.map(r=>r.rn||t('gar_tbd')))].sort((x,y)=>(parseInt(x)||9999)-(parseInt(y)||9999)).join(' / ');
     return o;
   }).filter(o=>o.n>0||o.ver||o.man);
@@ -3387,40 +3423,184 @@ function garageScrivi(chiave,v){
   LS.set('abo_garage',GARAGE);
   if(fdb){ const fine=err=>{ if(err) alert(t('gar_err',(err&&err.code)||String(err))); };
     try{ const ref=fdb.ref('console/bedplan/_garage/'+chiave); v==null?ref.remove(fine):ref.set(v,fine); }catch(e){ fine(e); } }
+  else garageTraPoco();
   renderModule();
 }
 function garageSet(id,n){ garageScrivi(id,{n:Math.max(0,Math.min(20,n)),by:SESSION.name||'Reception',at:scatolaOggi()+' '+nowHM()}); }
 function garageAnnulla(id){ garageScrivi(id,null); }
-function garagePosti(){ const n=parseInt((document.getElementById('garPosti')||{}).value,10); if(n>0&&n<1000) garageScrivi('_posti',n); }
 function garageAggiungi(){
   const prop=SESSION.prop, g=giornoDi(RECDAY), rn=String((document.getElementById('garRoom')||{}).value||'').trim(); if(!rn) return;
   const r=(SLOPE_RES[prop]||[]).find(x=>String(x.rn)===rn&&!x.opt&&x.cin<=g&&g<x.cout&&x.stato!=='DEPARTED');
   if(!r){ alert(t('gar_nostay',rn)); return; }
   const id=r.orderId||r.resId, o=garageOrdini(prop).find(x=>x.id===id);
+  document.getElementById('garRoom').value='';
   garageSet(id,(o?o.n:0)+1);
 }
-function garageCard(o){
-  const gg=iso=>iso.slice(8,10)+'/'+iso.slice(5,7);
+/* ---------- POSTI 01-10 (2/1/2027) ----------
+   L'assegnazione la calcola GarageCore (garage/garage-core.ts). Qui: salvataggio
+   condiviso, schermata e invio ai tablet. In console/bedplan/_garage:
+   _ass/<orderId> {p:[posti],m,t,f} · _man/<id> posti occupati a mano · _pin/pNN versione del PIN. */
+let GARLETTO=false, GARSEL=0, GARTAB=false, GARSEG={}, GARPUB={}, GARVIVI={}, GARERR='', GARTIMER=null, GAROCC=false, GARASC=false;
+const GC=()=>typeof GarageCore==='undefined'?null:GarageCore;
+const garGG=iso=>iso.slice(8,10)+'/'+iso.slice(5,7);
+const garMan=()=>GARAGE._man||{};
+function garAss(nodo){ const a=Object.assign({},nodo===undefined?GARAGE._ass:nodo); delete a._g; return a; }
+const garGen=()=>SCATOLA.aggiornato?new Date(SCATOLA.aggiornato).toISOString():'';
+// Un dispositivo con l'elenco piu' vecchio di chi ha scritto per ultimo non cancella e non riassegna.
+const garAggiornato=nodo=>SCATOLA.stato==='ok'&&garGen()>=String((nodo&&nodo._g)||'');
+function garEsito(nodo,mut){
+  const ord=garageOrdini('saslong'), ass=mut?mut(garAss(nodo),ord):garAss(nodo); if(!ass) return null;
+  return GC().assegna(ord,ass,garMan(),scatolaOggi(),garAggiornato(nodo)&&!SCATOLA.incompleta);
+}
+function garNome(id){
+  const b=garMan()[id]; if(b) return b.t;
+  const o=garageOrdini('saslong').find(x=>x.id===id); return o?(o.rn+(o.guest?' · '+o.guest:'')):'?';
+}
+// mut riceve le assegnazioni attuali e restituisce quelle nuove (null = non si fa niente).
+function garTx(mut,auto){
+  const calcola=cur=>{
+    if(auto&&!garAggiornato(cur)) return undefined;
+    const e=garEsito(cur||{},mut); if(!e) return undefined;
+    if(GC().canonico(e.ass)===GC().canonico(garAss(cur||{}))) return undefined;
+    const g=String((cur&&cur._g)||''), mio=garGen();
+    return Object.assign({},e.ass,{_g:mio>g?mio:g});
+  };
+  if(!fdb){ const n=calcola(GARAGE._ass||{}); if(n){ GARAGE._ass=n; LS.set('abo_garage',GARAGE); } renderModule(); return; }
+  fdb.ref('console/bedplan/_garage/_ass').transaction(calcola,err=>{ if(err&&!auto) alert(t('gar_err',err.code||String(err))); }).catch(()=>{});
+}
+function garageTraPoco(){ clearTimeout(GARTIMER); GARTIMER=setTimeout(garageMotore,1200); }
+// Gira sulle postazioni Reception: tiene i posti in ordine e aggiorna i tablet.
+function garageMotore(){
+  if(!GC()||SESSION.role!=='reception'||SCATOLA.stato!=='ok'||!(SLOPE_RES.saslong||[]).length||(fdb&&!GARLETTO)) return;
+  garTx(a=>a,true);
+  if(fdb){ garageAscolta(); garageTablet(); }
+}
+setInterval(garageMotore,60000);
+function garageSposta(id,k,p){
+  let no=null;
+  garTx((a,ord)=>{ const r=GC().sposta(ord,a,garMan(),scatolaOggi(),id,k,Number(p)); no=r.ok?null:r.con; if(no!=null) setTimeout(()=>{ alert(t('gar_busy',GC().nn(p),garNome(no))); renderModule(); },0); return r.ok?r.ass:null; });
+}
+function garMod(id,f){ garTx(a=>{ const x=Object.assign({p:[0]},a[id]); f(x); a[id]=x; return a; }); }
+function garageAutomatico(id){ garMod(id,x=>{ delete x.m; }); }
+function garageUscita(id,p,via){ garMod(id,x=>{ x.f=Object.assign({},x.f); if(via) x.f['p'+GC().nn(p)]=scatolaOggi()+' '+nowHM(); else delete x.f['p'+GC().nn(p)]; if(!Object.keys(x.f).length) delete x.f; }); }
+function garageScritta(id){ const v=(document.getElementById('garT-'+id).value||'').trim().slice(0,30); garMod(id,x=>{ if(v) x.t=v; else delete x.t; }); }
+function garageScegli(p){ GARSEL=GARSEL===p?0:p; renderModule(); }
+function garageOccupa(p){
+  const v=i=>document.getElementById(i+p), b={p:p,t:v('garMt').value.trim().slice(0,30),da:v('garMd').value,a:v('garMa').value,by:SESSION.name||'Reception',at:scatolaOggi()+' '+nowHM()};
+  if(!b.t||!b.da||!b.a||b.a<=b.da){ alert(t('gar_man_err')); return; }
+  // Le prenotazioni future non fissate si spostano da sole; chi e' in casa o fissato a mano no.
+  const a=garAss(), ord=garageOrdini('saslong'), u=GC().occupazioni(ord,a,garMan(),scatolaOggi()).find(x=>x.p===p&&x.da<b.a&&b.da<x.a&&(x.tipo==='blocco'||x.da<=scatolaOggi()||(a[x.id]||{}).m));
+  if(u){ alert(t('gar_man_busy',GC().nn(p),garNome(u.id))); return; }
+  v('garMt').value='';
+  garSotto('_man','m'+Date.now(),b);
+}
+function garSotto(nodo,k,v){
+  const n=Object.assign({},GARAGE[nodo]); if(v==null) delete n[k]; else n[k]=v; GARAGE[nodo]=n; LS.set('abo_garage',GARAGE);
+  if(fdb) fdb.ref('console/bedplan/_garage/'+nodo+'/'+k).set(v,e=>{ if(e) alert(t('gar_err',e.code||String(e))); });
+  garageTraPoco(); renderModule();
+}
+/* --- tablet --- */
+function garageAscolta(){
+  if(GARASC) return; GARASC=true;
+  fdb.ref('garagevivi').on('value',s=>{ GARVIVI=s.val()||{}; if(SESSION.role==='reception'&&RECTAB==='garage'&&GARTAB) renderModule(); },()=>{ GARASC=false; });
+}
+async function garageSegreti(){
+  const k=await scatolaChiave(); if(!k) return false;
+  for(let p=1;p<=GC().POSTI;p++){ const n=GC().nn(p), v=Number((GARAGE._pin||{})['p'+n])||0;
+    if(!GARSEG[n]||GARSEG[n].v!==v) GARSEG[n]={v:v,cod:await GC().codiceLink(k,n),pin:await GC().pin(k,n,v)}; }
+  return true;
+}
+async function garageTablet(){
+  if(GAROCC) return; GAROCC=true;
+  const prima=GARERR, avevo=Object.keys(GARSEG).length;
+  try{
+    if(!garAggiornato(GARAGE._ass)||!(await garageSegreti())) return;
+    const ord=garageOrdini('saslong'), ass=garEsito(GARAGE._ass||{}).ass, oggi=scatolaOggi();
+    for(let p=1;p<=GC().POSTI;p++){
+      const n=GC().nn(p), s=GARSEG[n], sch=GC().scheda(p,ord,ass,garMan(),oggi,scatolaPiuGiorni(oggi,7)), h=await GC().impronta(s.cod,s.pin,sch);
+      if(GARPUB[n]===h) continue;
+      const ref=fdb.ref('garagetab/'+n);
+      if((await ref.child('h').once('value')).val()!==h) await ref.set(await GC().cifra(s.cod,s.pin,sch));
+      GARPUB[n]=h;
+    }
+    GARERR='';
+  }catch(e){ GARERR=String((e&&e.code)||(e&&e.message)||e); }
+  finally{ GAROCC=false; if((prima!==GARERR||!avevo)&&RECTAB==='garage'&&SESSION.role==='reception') renderModule(); }
+}
+function garageLink(n,b){
+  const u=new URL('posto.html?posto='+n+'#'+GARSEG[n].cod,location.href).href, fatto=()=>{ b.textContent=t('gar_tab_ok'); };
+  if(navigator.clipboard) navigator.clipboard.writeText(u).then(fatto).catch(()=>prompt(t('gar_tab_link'),u)); else prompt(t('gar_tab_link'),u);
+}
+function garagePin(n){ if(confirm(t('gar_tab_conf',n))) garSotto('_pin','p'+n,(Number((GARAGE._pin||{})['p'+n])||0)+1); }
+function garVisto(n){
+  const q=Number(GARVIVI[n])||0; if(!q) return ['','⚪ '+t('gar_tab_mai')];
+  const m=Math.round((Date.now()-q)/60000); return m<12?['ok','🟢 '+t('gar_tab_on')]:['crit','🔴 '+t('gar_tab_off',m<120?m+' min':Math.round(m/60)+' h')];
+}
+function garTabletHtml(){
+  const ns=Array.from({length:GC().POSTI},(_,i)=>GC().nn(i+1));
+  return `<details class="gar-tab" ${GARTAB?'open':''} ontoggle="if(GARTAB!==this.open){GARTAB=this.open;garageMotore();renderModule();}"><summary>${t('gar_tab_h')}</summary><div class="ls-help" style="margin:8px 0">${t('gar_tab_p')}</div>
+    ${GARERR?`<div class="gar-av">${escHtml(t('gar_tab_err',GARERR))}</div>`:''}
+    ${GARSEG['10']?ns.map(n=>`<div class="gar-tr"><b>${n}</b><span>PIN <code>${GARSEG[n].pin}</code></span><span class="vis">${garVisto(n)[1]}</span><button class="chip pl-btn gar-b" onclick="garageLink('${n}',this)">${t('gar_tab_link')}</button><button class="chip pl-btn gar-b" onclick="garagePin('${n}')">${t('gar_tab_new')}</button></div>`).join(''):`<div class="empty">${t('gar_wait')}</div>`}</details>`;
+}
+/* --- schermata --- */
+function garSelect(o,a,k){
+  const p=(a.p||[])[k]||0;
+  return `<select class="gar-sel" aria-label="${t('gar_move')}" onchange="garageSposta('${o.id}',${k},this.value)">${p?'':`<option value="" selected>${t('gar_nospot')}</option>`}${Array.from({length:GC().POSTI},(_,i)=>`<option value="${i+1}" ${p===i+1?'selected':''}>${t('gar_spot',GC().nn(i+1))}</option>`).join('')}</select>`;
+}
+function garageCard(o,ass){
+  const a=ass[o.id]||{p:[]};
   const stato=o.ver?`<span class="chip crit">${t('gar_ver')}</span>`:(o.ok?`<span class="chip ok">${t('gar_conf')}</span>`:`<span class="chip warn">${t('gar_ded')}</span>`);
   const b=(txt,js)=>`<button class="chip pl-btn gar-b" onclick="${js}">${txt}</button>`;
-  return `<div class="movecard gar-card${o.n?'':' gar-zero'}"><div class="rn">${escHtml(o.rn)}</div><div class="body">${o.guest?`<div class="guest">${escHtml(o.guest)}</div>`:''}<div class="meta">${gg(o.cin)} → ${gg(o.cout)}</div>
-    <div class="chips">${stato}${o.man?`<span class="chip">${escHtml(t('gar_by',o.man.by||'',o.man.at||''))}</span>`:''}</div>
-    <div class="chips">${!o.ok&&!o.ver?b(t('gar_ok'),`garageSet('${o.id}',${o.n})`):''}${b('−',`garageSet('${o.id}',${o.n-1})`)}${b('+',`garageSet('${o.id}',${o.n+1})`)}${o.n||o.ver?b(t('gar_no'),`garageSet('${o.id}',0)`):''}${o.man?b(t('gar_undo'),`garageAnnulla('${o.id}')`):''}</div></div>
+  return `<div class="movecard gar-card${o.n?'':' gar-zero'}"><div class="rn">${escHtml(o.rn)}</div><div class="body">${o.guest?`<div class="guest">${escHtml(o.guest)}</div>`:''}<div class="meta">${garGG(o.cin)} → ${garGG(o.cout)}</div>
+    <div class="chips">${stato}${o.man?`<span class="chip">${escHtml(t('gar_by',o.man.by||'',o.man.at||''))}</span>`:''}${a.m?`<span class="chip">✋ ${t('gar_hand')}</span>`:''}</div>
+    <div class="chips">${Array.from({length:o.n},(_,k)=>garSelect(o,a,k)).join('')}${!o.ok&&!o.ver?b(t('gar_ok'),`garageSet('${o.id}',${o.n})`):''}${b('−',`garageSet('${o.id}',${o.n-1})`)}${b('+',`garageSet('${o.id}',${o.n+1})`)}${o.n||o.ver?b(t('gar_no'),`garageSet('${o.id}',0)`):''}${o.man?b(t('gar_undo'),`garageAnnulla('${o.id}')`):''}</div></div>
     <div class="right"><div class="gar-n">🚗 ${o.n}</div></div></div>`;
 }
+// Quello che si sta scrivendo non si perde se la schermata si ridisegna.
+function garVal(id,def){ const e=document.getElementById(id); return escHtml(e?e.value:(def||'')); }
+function garFuoco(){
+  const e=document.activeElement; if(!e||!/^gar/.test(e.id||'')) return;
+  const id=e.id; let p=null; try{ p=e.selectionStart; }catch(x){}
+  setTimeout(()=>{ const n=document.getElementById(id); if(n&&document.activeElement!==n){ n.focus({preventScroll:true}); try{ if(p!=null) n.setSelectionRange(p,p); }catch(x){} } },0);
+}
+function garPannello(p,occ,ord,ass,oggi){
+  const b=(txt,js)=>`<button class="chip pl-btn gar-b" onclick="${js}">${txt}</button>`;
+  const qui=occ.filter(x=>x.p===p&&(x.a>oggi||(x.a===oggi&&x.da<x.a))).sort((x,y)=>x.da<y.da?-1:1).slice(0,8);
+  const righe=qui.map(x=>{
+    if(x.tipo==='blocco'){ const m=garMan()[x.id]; return `<div class="gar-riga"><b>${escHtml(m.t)}</b> · ${garGG(x.da)} → ${garGG(x.a)}<div class="chips"><span class="chip">${t('gar_man_by')}${m.by?' · '+escHtml(m.by):''}</span>${b(t('gar_man_del'),`garSotto('_man','${x.id}',null)`)}</div></div>`; }
+    const o=ord.find(y=>y.id===x.id), a=ass[x.id]||{p:[]}, f=(a.f||{})['p'+GC().nn(p)];
+    return `<div class="gar-riga"><b>${escHtml(o.rn)}</b>${o.guest?' · '+escHtml(o.guest):''} · ${garGG(o.cin)} → ${garGG(o.cout)}
+      <div class="chips">${f?`<span class="chip ok">${escHtml(t('gar_exited',f.slice(11)))}</span>${b(t('gar_exit_undo'),`garageUscita('${o.id}',${p},0)`)}`:(x.da<=oggi&&!o.partito?b(t('gar_exit'),`garageUscita('${o.id}',${p},1)`):'')}${garSelect(o,a,x.k)}${a.m?`<span class="chip">✋ ${t('gar_hand')}</span>${b(t('gar_auto_b'),`garageAutomatico('${o.id}')`)}`:''}</div>
+      <div class="ra-row"><input id="garT-${o.id}" class="ra-inp" maxlength="30" aria-label="${t('gar_lab')}" placeholder="${t('gar_lab')}: ${escHtml(GC().nomeBreve(o.guest||'')||'Riservato')}" value="${garVal('garT-'+o.id,a.t)}"><button class="ra-btn sm" onclick="garageScritta('${o.id}')">${t('gar_lab_save')}</button></div></div>`;
+  }).join('');
+  return `<div class="gar-pan"><h3>${t('gar_spot',GC().nn(p))}<button class="chip" aria-label="Chiudi" onclick="garageScegli(${p})">✕</button></h3>${righe||`<div class="ls-help">${t('gar_free1')}</div>`}
+    <div class="gar-riga gar-man"><div class="ls-help">${t('gar_man_h')}</div><div class="ra-row"><input id="garMt${p}" class="ra-inp" maxlength="30" placeholder="${t('gar_man_t')}" aria-label="${t('gar_man_t')}" value="${garVal('garMt'+p)}"><input id="garMd${p}" type="date" class="ra-inp sm" aria-label="Dal" value="${garVal('garMd'+p,oggi)}"><input id="garMa${p}" type="date" class="ra-inp sm" aria-label="Al" value="${garVal('garMa'+p,scatolaPiuGiorni(oggi,1))}"><button class="ra-btn sm" onclick="garageOccupa(${p})">${t('gar_man_b')}</button></div></div></div>`;
+}
 function viewGarage(prop){
-  const g=giornoDi(RECDAY), tutti=garageOrdini(prop).sort((a,b)=>(parseInt(a.rn)||9999)-(parseInt(b.rn)||9999));
-  const notte=tutti.filter(o=>garageNotte(o,g)), fuori=tutti.filter(o=>o.n>0&&o.cout===g);
-  const poi=tutti.filter(o=>(o.n>0||o.ver)&&o.cin>g).sort((a,b)=>a.cin<b.cin?-1:a.cin>b.cin?1:0);
-  const n=notte.reduce((a,o)=>a+o.n,0), cap=Number(GARAGE._posti)||0, lib=cap-n;
-  const testa=cap?`<b>${t('gar_of',n,cap)}</b><span class="chip ${lib>0?'ok':'crit'}">${lib>0?t('gar_free',lib):(lib===0?t('gar_full'):t('gar_over',-lib))}</span>`:`<b>${t('gar_occ',n)}</b>`;
+  if(!GC()) return `<h2 class="sec">${t('gar_h')}</h2><div class="rg-nodata">⚠️ ${t('gar_core')}</div>`;
   if(!(SLOPE_RES[prop]||[]).length) return `<h2 class="sec">${t('gar_h')}</h2><div class="rg-nodata">⚠️ ${t('rg_nodata')}</div>`;
-  return `<h2 class="sec">${t('gar_h')}</h2>${recDateBar()}<div class="gar-top">${testa}</div>
-    <div class="ra-block">${cap?'':`<div class="ls-help">${t('gar_nocap')}</div>`}<div class="ra-row"><input id="garRoom" class="ra-inp sm" inputmode="numeric" placeholder="${t('gar_room')}" aria-label="${t('gar_room')}"><button class="ra-btn" onclick="garageAggiungi()">${t('gar_add')}</button>
-    <input id="garPosti" class="ra-inp sm" inputmode="numeric" placeholder="${t('gar_posti')}" aria-label="${t('gar_posti')}" value="${cap||''}"><button class="ra-btn sm" onclick="garagePosti()">${t('gar_save')}</button></div></div>
-    ${notte.length?notte.map(garageCard).join(''):`<div class="empty">${t('gar_none')}</div>`}
-    ${fuori.length?`<h2 class="sec">${t('gar_out')}</h2>`+fuori.map(o=>`<div class="movecard"><div class="rn">${escHtml(o.rn)}</div><div class="body"><div class="guest">${escHtml(o.guest)}</div></div><div class="right"><div class="gar-n">🚗 ${o.n}</div></div></div>`).join(''):''}
-    ${poi.length?`<h2 class="sec">${t('gar_next')}</h2>`+poi.map(garageCard).join(''):''}
+  garFuoco();
+  const g=giornoDi(RECDAY), oggi=scatolaOggi(), tutti=garageOrdini(prop).sort((a,b)=>(parseInt(a.rn)||9999)-(parseInt(b.rn)||9999));
+  const es=garEsito(GARAGE._ass||{}), ass=es.ass, occ=GC().occupazioni(tutti,ass,garMan(),oggi), N=GC().POSTI;
+  const notte=tutti.filter(o=>garageNotte(o,g)||(o.man&&!o.n&&o.cin<=g&&g<o.cout)), poi=tutti.filter(o=>(o.n>0||o.ver)&&o.cin>g).sort((a,b)=>a.cin<b.cin?-1:a.cin>b.cin?1:0);
+  const occupati=d=>new Set(occ.filter(x=>x.da<=d&&d<x.a).map(x=>x.p)).size;
+  const lib=N-occupati(g), pochi=Array.from({length:7},(_,i)=>scatolaPiuGiorni(oggi,i)).map(d=>[d,N-occupati(d)]).filter(x=>x[1]<=2);
+  const mappa=Array.from({length:N},(_,i)=>{
+    const p=i+1, dentro=occ.find(x=>x.p===p&&x.da<=g&&g<x.a), esce=occ.find(x=>x.p===p&&x.a===g&&x.da<x.a&&x.tipo==='ordine'&&!x.fuori), x=esce||dentro;
+    const urto=es.conflitti.some(c=>c.p===p), o=x&&x.tipo==='ordine'?tutti.find(y=>y.id===x.id):null, dopo=!x&&occ.filter(y=>y.p===p&&y.da>g).sort((a,b)=>a.da<b.da?-1:1)[0];
+    const cl=urto?'urto':(esce?'uscita':(!x?'libero':(x.tipo==='blocco'?'blocco':'')));
+    const r1=!x?t('gar_free1'):(o?o.rn+(o.guest?' · '+o.guest:''):garNome(x.id)), r2=esce?t(g===oggi?'gar_outs':'gar_outd')+(dentro?' → '+garNome(dentro.id):''):(x?t('gar_until',garGG(x.a)):(dopo?t('gar_from',garGG(dopo.da))+' '+garNome(dopo.id):''));
+    return `<button class="gar-p ${cl}${GARSEL===p?' sel':''}" onclick="garageScegli(${p})"><b>${GC().nn(p)}</b><span>${escHtml(r1)}</span><small>${escHtml(r2)}</small></button>`;
+  }).join('');
+  return `<h2 class="sec">${t('gar_h')}</h2>${recDateBar()}<div class="gar-top"><b>${t('gar_occ',notte.reduce((a,o)=>a+o.n,0))}</b><span class="chip ${lib>2?'ok':(lib?'warn':'crit')}">${t('gar_sub',lib,N)}</span></div>
+    ${es.senza.length?`<div class="gar-av">${escHtml(t('gar_senza',[...new Set(es.senza.map(x=>x.id))].map(id=>{const o=tutti.find(y=>y.id===id);return garNome(id)+' ('+garGG(o.cin)+'–'+garGG(o.cout)+')';}).join(', ')))}</div>`:''}
+    ${es.conflitti.map(c=>`<div class="gar-av">${escHtml(t('gar_urto',GC().nn(c.p),c.ids.map(garNome).join(' / ')))}</div>`).join('')}
+    ${pochi.length?`<div class="ls-help" style="margin-bottom:8px">⚠️ ${t('gar_low',pochi.map(x=>garGG(x[0])+' ('+x[1]+')').join(', '))}</div>`:''}
+    <div class="gar-map">${mappa}</div>${GARSEL?garPannello(GARSEL,occ,tutti,ass,oggi):''}
+    <div class="ra-block"><div class="ra-row"><input id="garRoom" class="ra-inp sm" inputmode="numeric" placeholder="${t('gar_room')}" aria-label="${t('gar_room')}" value="${garVal('garRoom')}"><button class="ra-btn" onclick="garageAggiungi()">${t('gar_add')}</button></div></div>
+    ${notte.length?notte.map(o=>garageCard(o,ass)).join(''):`<div class="empty">${t('gar_none')}</div>`}
+    ${poi.length?`<h2 class="sec">${t('gar_next')}</h2>`+poi.map(o=>garageCard(o,ass)).join(''):''}
+    ${garTabletHtml()}
     <div class="ls-help" style="margin-top:8px">${t('gar_help')}</div>`;
 }
 /* =========================================================
@@ -6582,7 +6762,7 @@ document.addEventListener('visibilitychange',function(){
 });
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2026-12-31.1';
+const APP_VERSIONE='2027-01-02.1';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
@@ -6782,6 +6962,7 @@ function scatolaApplicaDati(dati,fonte){
     // non quando la pagina lo ha scaricato: un file fermo da un'ora resta
     // vecchio di un'ora anche se l'ho appena riletto.
     SCATOLA.aggiornato=dati.generato?new Date(dati.generato):new Date();
+    garageTraPoco();
     if(SESSION.role) renderModule();
   }catch(e){
     SCATOLA.stato='errore';

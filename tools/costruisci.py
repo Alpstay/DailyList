@@ -173,10 +173,14 @@ def disposizione(percorsi):
 SERVIZIO_PARCHEGGIO = 'c87f9801-f262-4181-b9c3-9349af71eb5a'
 
 
-def parcheggi(percorsi):
-    """(reservation_id, order_id) -> auto. Una voce copre piu' notti con una
-    riga per notte: le auto sono il massimo in una notte, non la somma."""
-    notti, visti = {}, set()
+def parcheggi(percorsi, notti_ordine):
+    """(reservation_id, order_id) -> auto.
+
+    Slope scrive la stessa cosa in due modi: una riga per notte, oppure una riga
+    sola con tutte le notti nella quantita' (3 notti di UN'auto = quantita' 3 in
+    una data). Nel primo caso le auto sono il massimo in una notte; nel secondo
+    la quantita' si divide per le notti del soggiorno, arrotondando in su."""
+    voci, visti = {}, set()
     for p in percorsi:
         if not p:
             continue
@@ -194,9 +198,16 @@ def parcheggi(percorsi):
             if not UUID.fullmatch(ordine):
                 raise SystemExit('order_id non valido nei parcheggi: %r' % ordine)
             k = (str(r.get('lodging_reservation_id') or ''), ordine)
-            g = notti.setdefault(k, {})
+            g = voci.setdefault(k, {})
             g[r.get('date')] = g.get(r.get('date'), 0) + int(r.get('quantity') or 0)
-    return {k: max(g.values()) for k, g in notti.items() if max(g.values()) > 0}
+    auto = {}
+    for k, g in voci.items():
+        n = max(g.values())
+        if len(g) == 1:
+            n = -(-n // max(1, notti_ordine.get(k[1], 1)))
+        if n > 0:
+            auto[k] = n
+    return auto
 
 
 def parcheggi_precedenti(chiave, percorso):
@@ -237,7 +248,6 @@ def main():
     chiave, uscita, percorsi = sys.argv[1], sys.argv[2], sys.argv[3].split(',')
     nomi = intestatari(sys.argv[4].split(',')) if len(sys.argv) > 4 else {}
     letti = disposizione(sys.argv[5].split(',')) if len(sys.argv) > 5 else {}
-    auto = parcheggi(sys.argv[6].split(',')) if len(sys.argv) > 6 and sys.argv[6] else None
     if len(chiave) < 12:
         raise SystemExit('chiave troppo corta: servono almeno 12 caratteri')
 
@@ -271,6 +281,13 @@ def main():
     # Posti auto: sulla prenotazione se Slope la indica, altrimenti sulla prima
     # camera dell'ordine (il parcheggio puo' essere venduto sull'ordine intero).
     tutti = [x for s in strutture.values() for x in s['soggiorni']]
+    notti_ordine = {}
+    for x in tutti:
+        da, a = notti_ordine.get(x['orderId'], (x['cin'], x['cout']))
+        notti_ordine[x['orderId']] = (min(da, x['cin']), max(a, x['cout']))
+    notti_ordine = {k: (datetime.date.fromisoformat(a) - datetime.date.fromisoformat(da)).days
+                    for k, (da, a) in notti_ordine.items() if da and a}
+    auto = parcheggi(sys.argv[6].split(','), notti_ordine) if len(sys.argv) > 6 and sys.argv[6] else None
     if auto is None:
         prima = parcheggi_precedenti(chiave, uscita)
         for x in tutti:

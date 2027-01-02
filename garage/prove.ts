@@ -1,0 +1,93 @@
+/* Prove del motore: node garage/prove.ts  (dopo `tsc -p garage`) */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const C: any = new Function(readFileSync(new URL('../garage-core.js', import.meta.url), 'utf8') + ';return GarageCore;')();
+const O = (id: string, cin: string, cout: string, n = 1, x: object = {}) => ({ id, cin: '2027-01-' + cin, cout: '2027-01-' + cout, n, ...x });
+const OGGI = '2027-01-10';
+const corri = (o: any[], ass: any = {}, bl: any = {}, completo = true) => C.assegna(o, ass, bl, OGGI, completo);
+/** Nessuna auto sopra un'altra. */
+const pulito = (o: any[], ass: any, bl: any = {}) => {
+  const occ = C.occupazioni(o, ass, bl, OGGI);
+  for (const a of occ) for (const b of occ) if (a !== b && a.p === b.p) assert(!(a.da < b.a && b.da < a.a), `posto ${a.p}: ${a.id} e ${b.id}`);
+};
+const prove: Record<string, () => void | Promise<void>> = {
+  'dieci auto, dieci posti diversi; l\'undicesima resta senza'() {
+    const o = Array.from({ length: 11 }, (_, i) => O('o' + i, '12', '14'));
+    const r = corri(o); pulito(o, r.ass); assert.equal(r.senza.length, 1);
+  },
+  'partenza e arrivo nello stesso giorno usano lo stesso posto'() {
+    const r = corri([O('a', '11', '13'), O('b', '13', '15')]); assert.deepEqual([r.ass.a.p, r.ass.b.p], [[1], [1]]);
+  },
+  'rieseguire non cambia niente, una nuova prenotazione non sposta le altre'() {
+    const o = [O('a', '11', '13'), O('b', '12', '15', 2)], r = corri(o);
+    assert.equal(C.canonico(corri(o, r.ass).ass), C.canonico(r.ass));
+    const s = corri([O('z', '11', '20'), ...o], r.ass); assert.deepEqual([s.ass.a.p, s.ass.b.p], [r.ass.a.p, r.ass.b.p]);
+  },
+  'ID di Slope identici'() {
+    const id = '4b7c2afc-97cd-47fd-b00b-71628179f4a9'; assert.deepEqual(Object.keys(corri([O(id, '11', '12')]).ass), [id]);
+  },
+  'ridistribuisce gli arrivi futuri prima di lasciare fuori un\'auto'() {
+    const pieni = Array.from({ length: 8 }, (_, i) => O('p' + i, '11', '20'));
+    const o = [...pieni, O('a', '11', '13'), O('b', '14', '16'), O('c', '11', '16')];
+    const ass: any = { a: { p: [9] }, b: { p: [10] } }; pieni.forEach((x, i) => ass[x.id] = { p: [i + 1] });
+    const r = corri(o, ass); pulito(o, r.ass); assert.equal(r.senza.length, 0);
+  },
+  'chi e\' in casa o fissato a mano non si muove; il conflitto si segnala'() {
+    const o = [O('a', '08', '14'), O('b', '12', '15')];
+    const r = corri(o, { a: { p: [3] }, b: { p: [3], m: 1 } });
+    assert.deepEqual([r.ass.a.p, r.ass.b.p], [[3], [3]]); assert.equal(r.conflitti.length, 1);
+  },
+  'soggiorno prolungato: l\'arrivo successivo cambia posto'() {
+    const o = [O('a', '08', '14'), O('b', '12', '15')], r = corri(o, { a: { p: [3] }, b: { p: [3] } });
+    assert.deepEqual(r.ass.a.p, [3]); assert.notEqual(r.ass.b.p[0], 3); pulito(o, r.ass);
+  },
+  'annullata: sparisce; elenco incompleto: resta'() {
+    assert.deepEqual(corri([], { a: { p: [1] } }).ass, {}); assert.deepEqual(corri([], { a: { p: [1] } }, {}, false).ass, { a: { p: [1] } });
+  },
+  'posto bloccato a mano: nessuno ci finisce sopra'() {
+    const bl: any = {}; for (let p = 1; p < 10; p++) bl['m' + p] = { p, da: '2027-01-10', a: '2027-01-20', t: 'x' };
+    assert.deepEqual(corri([O('a', '11', '13')], {}, bl).ass.a.p, [10]);
+    assert.equal(C.sposta([O('a', '11', '13')], { a: { p: [10] } }, bl, OGGI, 'a', 0, 2).ok, false);
+  },
+  'spostamento: posto libero, scambio, auto dello stesso ordine, rifiuto'() {
+    const o = [O('a', '09', '13'), O('b', '09', '13'), O('c', '12', '14', 2)], ass = { a: { p: [1] }, b: { p: [2] }, c: { p: [3, 4] } };
+    assert.deepEqual(C.sposta(o, ass, {}, OGGI, 'a', 0, 7).ass.a, { p: [7], m: 1 });
+    const s = C.sposta(o, ass, {}, OGGI, 'a', 0, 2).ass; assert.deepEqual([s.a.p, s.b.p], [[2], [1]]);
+    assert.deepEqual(C.sposta(o, ass, {}, OGGI, 'c', 0, 4).ass.c.p, [4, 3]);
+    const q = C.sposta(o, { a: { p: [0] }, b: { p: [2] }, c: { p: [3, 4] } }, {}, OGGI, 'a', 0, 2); assert.deepEqual(q, { ok: false, con: 'b' });
+  },
+  'auto uscita e check-out in Slope liberano il posto'() {
+    const o = [O('a', '08', '13')]; const ass = { a: { p: [1], f: { p01: OGGI + ' 09:00' } } };
+    assert.equal(C.vista(C.scheda(1, o, ass, {}, OGGI, '2027-01-17'), OGGI).stato, 'libero');
+    assert.deepEqual(corri([...o, O('b', '10', '12')], ass).ass.b.p, [1]);
+    const p = [O('a', '08', '10', 1, { partito: true })];
+    assert.equal(C.vista(C.scheda(1, p, { a: { p: [1] } }, {}, OGGI, '2027-01-17'), OGGI).stato, 'libero');
+  },
+  'tablet: riservato, in partenza con il prossimo, libero'() {
+    const o = [O('a', '08', '10', 1, { guest: 'Rossi Mario' }), O('b', '10', '12', 1, { guest: 'DE LUCA ANNA' })], ass = { a: { p: [1] }, b: { p: [1], t: 'BZ 123' } };
+    const s = C.scheda(1, o, ass, {}, OGGI, '2027-01-17'), v = C.vista(s, OGGI);
+    assert.deepEqual([v.stato, v.testo, v.poi.t], ['uscita', 'Mario R.', 'BZ 123']);
+    assert.deepEqual([C.vista(s, '2027-01-11').stato, C.vista(s, '2027-01-12').stato, C.vista(s, '2027-01-13').stato], ['riservato', 'uscita', 'libero']);
+    assert.equal(C.nomeBreve('DE LUCA ANNA'), 'Anna D.'); assert.equal(C.nomeBreve(''), '');
+    assert(!JSON.stringify(s).includes('Rossi'));
+  },
+  async 'PIN: apre solo il suo tablet, cambia con la versione'() {
+    const k = 'chiave-di-prova-lunga', c = await C.codiceLink(k, '07'), p = await C.pin(k, '07', 0), s = { posto: '07', ev: [] };
+    assert.match(p, /^\d{4}$/); assert.match(c, /^[a-z2-9]{18}$/);
+    const b = await C.cifra(c, p, s); assert.deepEqual(await C.decifra(c, p, '07', b), s);
+    await assert.rejects(C.decifra(c, p === '0000' ? '0001' : '0000', '07', b)); await assert.rejects(C.decifra(c, p, '08', b));
+    assert.notEqual(p, await C.pin(k, '07', 1)); assert.notEqual(c, await C.codiceLink(k, '08'));
+  },
+  'mille situazioni a caso: mai due auto sullo stesso posto'() {
+    let x = 7; const r = (n: number) => (x = x * 48271 % 2147483647) % n;
+    for (let g = 0; g < 1000; g++) {
+      const d = (n: number) => String(n).padStart(2, '0');
+      const crea = (i: number) => { const a = 6 + r(18); return O('o' + i, d(a), d(a + 1 + r(6)), 1 + (r(6) ? 0 : 1)); };
+      let o = Array.from({ length: 4 + r(16) }, (_, i) => crea(i)), q = corri(o); pulito(o, q.ass); assert.equal(q.conflitti.length, 0);
+      o = [...o.filter(() => r(5)), crea(99)]; q = corri(o, q.ass); pulito(o, q.ass); assert.equal(q.conflitti.length, 0);
+    }
+  }
+};
+let errori = 0;
+for (const [nome, f] of Object.entries(prove)) try { await f(); console.log('ok  ', nome); } catch (e) { errori++; console.log('NO  ', nome, '\n', (e as Error).message); }
+process.exitCode = errori ? 1 : 0;

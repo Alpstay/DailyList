@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Posto auto · Alpstay</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Belleza&family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1c2522;--muted:#5d6662;--line:#dcdbd5;--green:#1f6b4a;--amber:#a55a00;--stato:var(--ink)}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden}
+body{background:#fff;color:var(--ink);font-family:Lato,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+body[data-stato=libero]{--stato:var(--green)}
+body[data-stato=uscita]{--stato:var(--amber)}
+section{height:100%}
+.belleza{font-family:Belleza,Georgia,serif;font-weight:400}
+#s-posto{display:grid;grid-template-columns:34vw 1fr}
+.lato{background:var(--stato);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:-8px 0 -8px -8px}
+.lato .num{font-size:25vw;line-height:.9}
+.lato small{font-size:2.2vw;margin-top:2vh}
+.testo{padding:5vh 4vw 4vh 5vw;display:flex;flex-direction:column;min-width:0}
+.marchio{font-size:2.6vw}
+.centro{flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0}
+#titolo{font-size:6.6vw;line-height:1;color:var(--stato)}
+#titolo2{font-size:2.5vw;color:var(--muted);margin-top:1.2vh}
+#nome{font-weight:900;font-size:7.4vw;line-height:1.05;margin-top:5vh;overflow-wrap:anywhere}
+#nome.lungo{font-size:5vw}
+#fino{font-size:2.3vw;color:var(--muted);margin-top:4vh}
+#data{font-size:2.5vw;font-weight:700;margin-top:.8vh}
+#poi{font-size:2.8vw;font-weight:700;margin-top:3vh}
+#rete{position:fixed;right:2vw;bottom:2vh;font-size:max(12px,1.4vw);color:var(--muted)}
+#s-attesa,#s-pin{display:flex;align-items:center;justify-content:center;gap:7vw;padding:4vh 5vw;text-align:center}
+#s-attesa{flex-direction:column;gap:3vh}
+.num.grande{font-size:20vw;line-height:1}
+#attesa-testo{font-size:max(18px,2.4vw);color:var(--muted);max-width:30em}
+#s-pin h1{font-size:max(22px,3.4vw)}
+#pin-cifre{font-size:max(30px,5vw);letter-spacing:.25em;margin:2vh 0 0 .25em}
+#pin-errore{min-height:1.5em;color:#9c4436;font-weight:700;font-size:max(15px,1.7vw);max-width:20em;margin:1vh auto 0}
+#tasti{display:grid;grid-template-columns:repeat(3,minmax(64px,10vw));gap:1.4vw}
+#tasti button{height:max(56px,15vh);border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:700 max(24px,3.4vw) Lato,system-ui,sans-serif}
+#tasti button:active{background:var(--ink);color:#fff}
+@media (orientation:portrait){
+  #s-posto{grid-template-columns:1fr;grid-template-rows:34vh 1fr}
+  .lato{margin:-8px -8px 0}
+  .lato .num{font-size:22vh}.lato small{font-size:3.6vw}
+  .testo{padding:3vh 6vw}
+  .marchio{font-size:5vw}#titolo{font-size:11vw}#titolo2{font-size:4.4vw}#nome{font-size:13vw}#nome.lungo{font-size:9vw}
+  #fino{font-size:4vw}#data{font-size:4.3vw}#poi{font-size:5vw}
+  #s-pin{flex-direction:column;gap:4vh}#tasti{grid-template-columns:repeat(3,24vw)}#tasti button{height:9vh}
+}
+</style>
+</head>
+<body>
+<section id="s-attesa"><div class="num grande belleza"></div><p id="attesa-testo" role="status"></p></section>
+<section id="s-pin" hidden>
+  <div><div class="num grande belleza"></div><h1 class="belleza">PIN del posto auto</h1><div id="pin-cifre" aria-hidden="true"></div><p id="pin-errore" role="alert"></p></div>
+  <div id="tasti"></div>
+</section>
+<section id="s-posto" hidden>
+  <div class="lato"><div class="num belleza"></div><small>Posto · Platz · Spot</small></div>
+  <div class="testo">
+    <div class="marchio belleza">Alpstay - Smart Hotel Saslong</div>
+    <div class="centro"><h1 id="titolo" class="belleza"></h1><p id="titolo2"></p><p id="nome"></p><p id="fino"></p><p id="data"></p><p id="poi"></p></div>
+  </div>
+</section>
+<div id="rete" hidden>Non in linea · ultimi dati ricevuti</div>
+<script src="garage-core.js"></script>
+<script src="garage-tablet.js"></script>
+</body>
+</html>
