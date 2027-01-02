@@ -2761,7 +2761,7 @@ function initFirebase(){ try{ if(!firebaseApp())return false; fdb=firebase.datab
   fdb.ref('console/cleanlog').on('value',snap=>{ const v=snap.val(); if(v&&typeof v==='object'){ ['saslong','hartmann','acadia'].forEach(p=>{ const vals=Object.values(v[p]||{}); const ids=new Set(vals.map(e=>e.id)); CLEAN_LOG[p]=[...(CLEAN_LOG[p]||[]).filter(e=>!e.id||!ids.has(e.id)).filter(e=>!e.id),...vals]; }); saveCleanLog(); if(SESSION.role==='admin')renderModule(); } });
   fdb.ref('console/aiuto11').on('value',snap=>{ const v=snap.val()||{}; AIUTO11=Object.assign({saslong:{},hartmann:{},acadia:{}},v); LS.set('abo_aiuto11',AIUTO11); if(SESSION.role==='reception')renderModule(); });
   fdb.ref('console/impegno').on('value',snap=>{ const v=snap.val(); if(v&&typeof v==='object'){ IMPEGNO=Object.assign({saslong:{},hartmann:{},acadia:{}},v); LS.set('abo_impegno',IMPEGNO); } });
-  fdb.ref('console/bedplan').on('value',snap=>{ const v=snap.val(); BEDPLAN=v&&typeof v==='object'?Object.assign({saslong:{},hartmann:{},acadia:{}},v):{saslong:{},hartmann:{},acadia:{}}; LS.set('abo_bedplan',BEDPLAN);
+  fdb.ref('console/bedplan').on('value',snap=>{ const v=snap.val(); const im=JSON.stringify(v); if(GARLETTO&&im===GARVISTO) return; GARVISTO=im; BEDPLAN=v&&typeof v==='object'?Object.assign({saslong:{},hartmann:{},acadia:{}},v):{saslong:{},hartmann:{},acadia:{}}; LS.set('abo_bedplan',BEDPLAN);
     const va=(v&&v._arr&&typeof v._arr==='object')?v._arr:{}; BEDARR=Object.assign({saslong:{},hartmann:{},acadia:{}},va); LS.set('abo_bedarr',BEDARR);
     GARAGE=(v&&v._garage&&typeof v._garage==='object')?v._garage:{}; GARLETTO=true; LS.set('abo_garage',GARAGE); garageTraPoco(); try{ applySlopeData(); }catch(e){} if(SESSION.role)renderModule(); });
   // Uscite battute in reception: devono arrivare ai piani in pochi secondi.
@@ -3440,7 +3440,7 @@ function garageAggiungi(){
    L'assegnazione la calcola GarageCore (garage/garage-core.ts). Qui: salvataggio
    condiviso, schermata e invio ai tablet. In console/bedplan/_garage:
    _ass/<orderId> {p:[posti],m,t,f} · _man/<id> posti occupati a mano · _pin/pNN versione del PIN. */
-let GARLETTO=false, GARSEL=0, GARTAB=false, GARSEG={}, GARPUB={}, GARVIVI={}, GARERR='', GARTIMER=null, GAROCC=false, GARASC=false;
+let GARPAUSA=0, GARTXON=false, GARVISTO='', GARTABP=0, GARULTIMO=0, GARLETTO=false, GARSEL=0, GARTAB=false, GARSEG={}, GARPUB={}, GARVIVI={}, GARERR='', GARTIMER=null, GAROCC=false, GARASC=false;
 const GC=()=>typeof GarageCore==='undefined'?null:GarageCore;
 const garGG=iso=>iso.slice(8,10)+'/'+iso.slice(5,7);
 const garMan=()=>GARAGE._man||{};
@@ -3469,12 +3469,18 @@ function garTx(mut,auto){
     const r=rin?garNotte():((cur&&cur._r)||''); return Object.assign({},e.ass,{_g:mio>g?mio:g},r?{_r:r}:{});
   };
   if(!fdb){ const n=calcola(GARAGE._ass||{}); if(n){ GARAGE._ass=n; LS.set('abo_garage',GARAGE); } renderModule(); return; }
-  fdb.ref('console/bedplan/_garage/_ass').transaction(calcola,err=>{ if(err&&!auto) alert(t('gar_err',err.code||String(err))); }).catch(()=>{});
+  // Automatico: niente anteprima in locale (terzo argomento false) e pausa se il
+  // database rifiuta. Senza, rifiuto -> annullo -> nuovo tentativo ridisegnava la
+  // pagina di continuo e i clic si perdevano (2/1/2027).
+  if(auto){ if(Date.now()<GARPAUSA||GARTXON) return; GARTXON=true; }
+  const fine=err=>{ if(auto) GARTXON=false; if(err){ GARPAUSA=Date.now()+600000; GARERR=String(err.code||err.message||err); } };
+  fdb.ref('console/bedplan/_garage/_ass').transaction(calcola,err=>{ if(err&&!auto) alert(t('gar_err',err.code||String(err))); },!auto).then(()=>fine(null),fine);
 }
-function garageTraPoco(){ clearTimeout(GARTIMER); GARTIMER=setTimeout(garageMotore,1200); }
+function garageTraPoco(){ clearTimeout(GARTIMER); GARTIMER=setTimeout(garageMotore,Math.max(1200,GARULTIMO+5000-Date.now())); }
 // Gira sulle postazioni Reception: tiene i posti in ordine e aggiorna i tablet.
 function garageMotore(){
   if(!GC()||SESSION.role!=='reception'||SCATOLA.stato!=='ok'||!(SLOPE_RES.saslong||[]).length||(fdb&&!GARLETTO)) return;
+  GARULTIMO=Date.now();
   garTx(a=>a,true);
   if(fdb){ garageAscolta(); garageTablet(); }
 }
@@ -3516,7 +3522,7 @@ async function garageSegreti(){
   return true;
 }
 async function garageTablet(){
-  if(GAROCC) return; GAROCC=true;
+  if(GAROCC||Date.now()<GARTABP) return; GAROCC=true;
   const prima=GARERR, avevo=GARSEG.firma;
   try{
     if(!garAggiornato(GARAGE._ass)||!(await garageSegreti())) return;
@@ -3529,7 +3535,7 @@ async function garageTablet(){
       GARPUB[n]=h;
     }
     GARERR='';
-  }catch(e){ GARERR=String((e&&e.code)||(e&&e.message)||e); }
+  }catch(e){ GARERR=String((e&&e.code)||(e&&e.message)||e); GARTABP=Date.now()+300000; }
   finally{ GAROCC=false; if((prima!==GARERR||avevo!==GARSEG.firma)&&RECTAB==='garage'&&SESSION.role==='reception') renderModule(); }
 }
 function garageLink(b){
@@ -6771,7 +6777,7 @@ document.addEventListener('visibilitychange',function(){
 });
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2027-01-02.1';
+const APP_VERSIONE='2027-01-02.2';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
