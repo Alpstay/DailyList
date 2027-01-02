@@ -19,7 +19,6 @@ namespace GarageTablet {
   let scheda: C.Scheda | null = null;
   let flusso: EventSource | null = null, ultimoSegnale = Date.now(), inLinea = false;
 
-  const oggi = (): C.Data => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const giorno = (d: C.Data, lingua: string): string =>
     new Intl.DateTimeFormat(lingua, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'));
   const tre = (d: C.Data): string => [giorno(d, 'it-IT'), giorno(d, 'de-DE'), giorno(d, 'en-GB')].join(' · ');
@@ -32,7 +31,7 @@ namespace GarageTablet {
   function disegna(): void {
     el('rete').hidden = inLinea || !scheda;
     if (!scheda) return;
-    const v = C.vista(scheda, oggi());
+    const v = C.vista(scheda, C.adesso());
     document.body.dataset.stato = v.stato;
     const TITOLI: Record<C.Vista['stato'], [string, string]> = {
       libero: ['Libero', 'Frei · Free'],
@@ -45,11 +44,11 @@ namespace GarageTablet {
     el('nome').textContent = v.testo;
     el('nome').hidden = !v.testo;
     el('nome').classList.toggle('lungo', v.testo.length > 14);
-    el('fino').textContent = v.stato === 'riservato' ? 'Fino a · Bis · Until' : v.stato === 'libero' ? 'Per parcheggiare chiedi alla reception' : '';
-    el('data').textContent = v.stato === 'riservato' ? tre(v.fino) : v.stato === 'libero' ? 'Bitte an der Rezeption fragen · Please ask at reception' : '';
-    const poi = v.stato === 'uscita' ? v.poi : undefined;
-    el('poi').hidden = !poi;
-    el('poi').textContent = poi ? 'Poi · Danach · Next: ' + (poi.t || 'Riservato') : '';
+    const ospite = v.stato === 'riservato', via = v.stato === 'uscita';
+    el('fino').textContent = ospite ? 'Fino a · Bis · Until' : via ? 'Posto valido fino alle 14:00' : 'Per parcheggiare chiedi alla reception';
+    el('data').textContent = ospite ? tre(v.fino) + ', 14:00' : via ? 'Gültig bis 14:00 Uhr · Valid until 2 pm' : 'Bitte an der Rezeption fragen · Please ask at reception';
+    el('poi').hidden = !v.poi;
+    el('poi').textContent = v.poi ? 'Dalle · Ab · From 15:00: ' + (v.poi.t || 'Riservato') : '';
     schermo('posto');
   }
 
@@ -158,13 +157,14 @@ namespace GarageTablet {
     void resta();
     document.addEventListener('visibilitychange', () => { if (!document.hidden) void resta(); });
     window.addEventListener('online', collega);
-    let g = oggi();
+    const momento = (): string => C.notteInCorso(C.adesso()) + C.adesso().oggi;
+    let g = momento();
     setInterval(() => {
       if (posto && Date.now() - ultimoSegnale > 90000) { stato(false); collega(); }
-      if (oggi() !== g) { g = oggi(); if (el('s-pin').hidden) disegna(); }
+      if (momento() !== g) { g = momento(); if (el('s-pin').hidden) disegna(); }
       const m = new Date().getMinutes() % 4;       // pochi pixel: evita l'immagine impressa sullo schermo
       el('s-posto').style.transform = `translate(${[0, 4, 4, 0][m]}px,${[0, 0, 4, 4][m]}px)`;
-    }, 30000);
+    }, 15000);
     setInterval(() => { if (inLinea) void saluta(); }, 300000);
     setInterval(() => { if (inLinea && new Date().getHours() === 4) location.reload(); }, 3600000);
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* senza: serve la rete al riavvio */ });

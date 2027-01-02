@@ -6,6 +6,10 @@
    ========================================================= */
 namespace GarageCore {
   export const POSTI = 10;
+  /* Orari decisi dalla direzione (2/1/2027): il posto vale dalle 15:00 del giorno di
+     arrivo alle 14:00 del giorno di partenza; alle 14:15 si rinnovano i posti e
+     tutti i tablet passano all'ospite successivo. */
+  export const INIZIO = '15:00', FINE = '14:00', CAMBIO = '14:15';
   export type Data = string;                       // AAAA-MM-GG
 
   /** Un ordine di Slope con auto. */
@@ -29,6 +33,15 @@ namespace GarageCore {
   export const nn = (p: number): string => String(p).padStart(2, '0');
   const incrocia = (a: { da: Data; a: Data }, b: { da: Data; a: Data }): boolean => a.da < b.a && b.da < a.a;
   const giorni = (a: Data, b: Data): number => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
+  export interface Adesso { oggi: Data; ora: string }
+  export function adesso(d: Date = new Date()): Adesso {
+    const f = (o: Intl.DateTimeFormatOptions, l: string): string => new Intl.DateTimeFormat(l, { timeZone: 'Europe/Rome', ...o }).format(d);
+    return { oggi: f({ year: 'numeric', month: '2-digit', day: '2-digit' }, 'en-CA'), ora: f({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, 'en-GB') };
+  }
+  /** La notte a cui si riferisce il garage adesso: fino alle 14:15 e' ancora quella di ieri. */
+  export function notteInCorso(t: Adesso): Data {
+    return t.ora >= CAMBIO ? t.oggi : new Date(Date.parse(t.oggi + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
+  }
   const copia = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
   /** Testo stabile: stesse informazioni -> stessa stringa, in qualunque ordine arrivino le chiavi. */
@@ -46,7 +59,7 @@ namespace GarageCore {
     let fine = o.cout;
     if (uscita && uscita < fine) fine = uscita;
     if (o.partito && oggi < fine) fine = oggi;
-    return { p, da: o.cin, a: fine, id: o.id, k, tipo: 'ordine', fuori: !!uscita || !!o.partito };
+    return { p, da: o.cin, a: fine, id: o.id, k, tipo: 'ordine', fuori: !!uscita || (!!o.partito && oggi < o.cout) };   // il giorno di partenza il posto resta suo fino alle 14:00
   }
 
   /** Tutto cio' che occupa i posti: prenotazioni assegnate e posti bloccati a mano. */
@@ -77,8 +90,13 @@ namespace GarageCore {
    * muove mai. Gli altri tengono il posto che avevano, finche' e' possibile; si
    * ridistribuiscono solo gli arrivi futuri, e solo se altrimenti qualcuno
    * resterebbe senza posto.
+   *
+   * `rinnova` e' vero una volta al giorno, alle 14:15: solo allora un posto gia'
+   * dato puo' cambiare da solo. Nelle altre ore si aggiungono le prenotazioni
+   * nuove sui posti liberi e si tolgono le annullate. Unica eccezione: un'auto che
+   * arriva oggi e non troverebbe posto.
    */
-  export function assegna(ordini: Ordine[], prima: Assegnazioni, blocchi: Blocchi, oggi: Data, completo: boolean): Esito {
+  export function assegna(ordini: Ordine[], prima: Assegnazioni, blocchi: Blocchi, oggi: Data, completo: boolean, rinnova = true): Esito {
     const validi = ordini.filter(o => o.n > 0 && o.cin < o.cout)
       .sort((x, y) => x.cin < y.cin ? -1 : x.cin > y.cin ? 1 : giorni(y.cin, y.cout) - giorni(x.cin, x.cout) || (x.id < y.id ? -1 : 1));
     const fermo = (o: Ordine): boolean => !!prima[o.id]?.m || o.cin <= oggi;
@@ -100,7 +118,7 @@ namespace GarageCore {
           if (p < 1 || p > POSTI || a.p.includes(p)) continue;
           const x = occupa(o, v, k, p, oggi);
           const urto = occ.find(y => y.p === p && incrocia(x, y));
-          if (urto && !fermo(o)) continue;
+          if (urto && !fermo(o) && rinnova) continue;
           if (urto) conflitti.push({ p, ids: [urto.id, o.id] });
           a.p[k] = p; occ.push(x);
         }
@@ -119,7 +137,7 @@ namespace GarageCore {
       return { ass, senza, conflitti };
     };
     const a = giro(false);
-    if (!a.senza.length) return a;
+    if (!a.senza.length || (!rinnova && !a.senza.some(x => validi.some(o => o.id === x.id && o.cin <= oggi)))) return a;
     const b = giro(true);
     return b.senza.length < a.senza.length ? b : a;
   }
@@ -180,13 +198,13 @@ namespace GarageCore {
     return { posto: nn(posto), ev };
   }
 
-  export function vista(s: Scheda, oggi: Data): Vista {
-    const dentro = s.ev.find(e => e.da <= oggi && oggi < e.a);
-    const esce = s.ev.find(e => e.a === oggi && !e.b);
-    if (esce) return { stato: 'uscita', testo: esce.t, fino: esce.a, ...(dentro ? { poi: dentro } : {}) };
-    if (dentro) return { stato: 'riservato', testo: dentro.t, fino: dentro.a };
-    const poi = s.ev.find(e => e.da > oggi);
-    return { stato: 'libero', testo: '', fino: '', ...(poi ? { poi } : {}) };
+  export function vista(s: Scheda, t: Adesso): Vista {
+    const mattina = t.ora < CAMBIO, n = notteInCorso(t);
+    const arriva = mattina ? s.ev.find(e => e.da === t.oggi) : undefined;
+    const poi = arriva ? { poi: arriva } : {};
+    const x = s.ev.find(e => e.da <= n && n < e.a);
+    if (!x) return { stato: 'libero', testo: '', fino: '', ...poi };
+    return { stato: x.a === t.oggi && !x.b ? 'uscita' : 'riservato', testo: x.t, fino: x.a, ...(x.a === t.oggi ? poi : {}) };
   }
 
   /* ---------- PIN e cifratura ----------

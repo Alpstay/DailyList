@@ -12,10 +12,14 @@ Se cambia `garage-core.js`, cambia anche il numero `?v=` in `index.html`.
 ## Regole di assegnazione
 
 - Le auto vengono dall'extra "Posto auto garantito" de La Scatola, per ordine. Gli ID non si modificano.
-- Il posto vale per tutto il soggiorno. Partenza e arrivo nello stesso giorno possono usare lo stesso posto.
+- Il posto vale dalle **15:00 del giorno di arrivo** alle **14:00 del giorno di partenza**, anche se il
+  check-out in Slope e' gia' registrato. Partenza e arrivo nello stesso giorno possono usare lo stesso posto.
+- **Cambio alle 14:15, ogni giorno**: i posti si rinnovano e i tablet passano all'ospite in arrivo. I
+  tablet lo fanno da soli, anche senza rete. Gli orari sono in cima a `garage-core.ts`.
+- Nelle altre ore le prenotazioni nuove prendono un posto libero, ma nessun posto gia' dato cambia da solo.
 - Chi e' in casa e chi e' stato spostato a mano non si muove mai da solo.
 - Gli arrivi futuri si ridistribuiscono solo se altrimenti un'auto resterebbe senza posto.
-- "Auto uscita" o il check-out registrato in Slope liberano il posto.
+- I comandi manuali della reception valgono subito. "Auto uscita" libera il posto prima delle 14:00.
 
 ## Regole del database (da aggiungere UNA volta)
 

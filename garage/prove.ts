@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const C: any = new Function(readFileSync(new URL('../garage-core.js', import.meta.url), 'utf8') + ';return GarageCore;')();
 const O = (id: string, cin: string, cout: string, n = 1, x: object = {}) => ({ id, cin: '2027-01-' + cin, cout: '2027-01-' + cout, n, ...x });
-const OGGI = '2027-01-10';
+const OGGI = '2027-01-10', M = { oggi: OGGI, ora: '10:00' }, S = { oggi: OGGI, ora: '14:15' };
 const corri = (o: any[], ass: any = {}, bl: any = {}, completo = true) => C.assegna(o, ass, bl, OGGI, completo);
 /** Nessuna auto sopra un'altra. */
 const pulito = (o: any[], ass: any, bl: any = {}) => {
@@ -56,20 +56,34 @@ const prove: Record<string, () => void | Promise<void>> = {
     assert.deepEqual(C.sposta(o, ass, {}, OGGI, 'c', 0, 4).ass.c.p, [4, 3]);
     const q = C.sposta(o, { a: { p: [0] }, b: { p: [2] }, c: { p: [3, 4] } }, {}, OGGI, 'a', 0, 2); assert.deepEqual(q, { ok: false, con: 'b' });
   },
-  'auto uscita e check-out in Slope liberano il posto'() {
-    const o = [O('a', '08', '13')]; const ass = { a: { p: [1], f: { p01: OGGI + ' 09:00' } } };
-    assert.equal(C.vista(C.scheda(1, o, ass, {}, OGGI, '2027-01-17'), OGGI).stato, 'libero');
-    assert.deepEqual(corri([...o, O('b', '10', '12')], ass).ass.b.p, [1]);
-    const p = [O('a', '08', '10', 1, { partito: true })];
-    assert.equal(C.vista(C.scheda(1, p, { a: { p: [1] } }, {}, OGGI, '2027-01-17'), OGGI).stato, 'libero');
-  },
-  'tablet: riservato, in partenza con il prossimo, libero'() {
+  'orari: posto fino alle 14, cambio alle 14:15, arrivo dalle 15'() {
     const o = [O('a', '08', '10', 1, { guest: 'Rossi Mario' }), O('b', '10', '12', 1, { guest: 'DE LUCA ANNA' })], ass = { a: { p: [1] }, b: { p: [1], t: 'BZ 123' } };
-    const s = C.scheda(1, o, ass, {}, OGGI, '2027-01-17'), v = C.vista(s, OGGI);
-    assert.deepEqual([v.stato, v.testo, v.poi.t], ['uscita', 'Mario R.', 'BZ 123']);
-    assert.deepEqual([C.vista(s, '2027-01-11').stato, C.vista(s, '2027-01-12').stato, C.vista(s, '2027-01-13').stato], ['riservato', 'uscita', 'libero']);
-    assert.equal(C.nomeBreve('DE LUCA ANNA'), 'Anna D.'); assert.equal(C.nomeBreve(''), '');
-    assert(!JSON.stringify(s).includes('Rossi'));
+    const s = C.scheda(1, o, ass, {}, OGGI, '2027-01-17'), a = (ora: string, oggi = OGGI) => C.vista(s, { oggi, ora });
+    assert.deepEqual([a('00:05').stato, a('00:05').testo, a('00:05').poi.t], ['uscita', 'Mario R.', 'BZ 123']);
+    assert.equal(a('14:14').testo, 'Mario R.'); assert.deepEqual([a('14:15').stato, a('14:15').testo, a('14:15').poi], ['riservato', 'BZ 123', undefined]);
+    assert.equal(a('10:00', '2027-01-11').stato, 'riservato'); assert.equal(a('14:14', '2027-01-12').stato, 'uscita'); assert.equal(a('14:15', '2027-01-12').stato, 'libero');
+    assert.equal(C.nomeBreve('DE LUCA ANNA'), 'Anna D.'); assert.equal(C.nomeBreve(''), ''); assert(!JSON.stringify(s).includes('Rossi'));
+    assert.deepEqual([C.adesso(new Date('2027-01-10T13:14:59Z')).ora, C.adesso(new Date('2027-07-10T12:15:00Z')).ora, C.adesso(new Date('2027-01-09T23:05:00Z'))], ['14:14', '14:15', { oggi: OGGI, ora: '00:05' }]);
+  },
+  'check-out in Slope il giorno di partenza: il posto resta fino alle 14'() {
+    const p = [O('a', '08', '10', 1, { partito: true, guest: 'Rossi Mario' })], s = C.scheda(1, p, { a: { p: [1] } }, {}, OGGI, '2027-01-17');
+    assert.equal(C.vista(s, M).stato, 'uscita'); assert.equal(C.vista(s, S).stato, 'libero');
+    const q = [O('a', '08', '13', 1, { partito: true })]; assert.equal(C.vista(C.scheda(1, q, { a: { p: [1] } }, {}, OGGI, '2027-01-17'), M).stato, 'libero');
+  },
+  'auto uscita a mano libera subito; chi arriva oggi si vede gia\''() {
+    const o = [O('a', '08', '10'), O('b', '10', '12')], ass = { a: { p: [1], f: { p01: OGGI + ' 09:00' } }, b: { p: [1], t: 'X' } };
+    const v = C.vista(C.scheda(1, o, ass, {}, OGGI, '2027-01-17'), M); assert.deepEqual([v.stato, v.poi.t], ['libero', 'X']);
+    assert.deepEqual(corri([O('a', '08', '13'), O('b', '10', '12')], { a: { p: [1], f: { p01: OGGI + ' 09:00' } } }).ass.b.p, [1]);
+  },
+  'fuori dalle 14:15 nessun posto gia\' dato cambia da solo'() {
+    const o = [O('a', '08', '14'), O('b', '12', '15')], ass = { a: { p: [3] }, b: { p: [3] } };
+    const r = C.assegna(o, ass, {}, OGGI, true, false); assert.deepEqual(r.ass.b.p, [3]); assert.equal(r.conflitti.length, 1);
+    assert.notEqual(C.assegna(o, ass, {}, OGGI, true, true).ass.b.p[0], 3);
+    assert.equal(C.assegna([...o, O('c', '11', '12')], ass, {}, OGGI, true, false).ass.c.p[0] > 0, true);
+    const pieni = Array.from({ length: 8 }, (_, i) => O('p' + i, '11', '20')), x: any = { u: { p: [9] }, v: { p: [10] } }; pieni.forEach((y, i) => x[y.id] = { p: [i + 1] });
+    const l = (da: string) => [...pieni, O('u', '11', '13'), O('v', '14', '16'), O('w', da, '16')];
+    assert.equal(C.assegna(l('11'), x, {}, OGGI, true, false).senza.length, 1); assert.equal(C.assegna(l('11'), x, {}, OGGI, true, true).senza.length, 0);
+    assert.equal(C.assegna(l('10'), x, {}, OGGI, true, false).senza.length, 0);
   },
   async 'PIN: dieci diversi, ognuno apre solo il suo posto'() {
     for (const k of ['chiave-di-prova-lunga', 'altra-chiave-di-prova', 'terza-chiave-di-prova']) {
