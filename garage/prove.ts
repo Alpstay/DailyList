@@ -75,6 +75,14 @@ const prove: Record<string, () => void | Promise<void>> = {
     const v = C.vista(C.scheda(1, o, ass, {}, OGGI, '2027-01-17'), M); assert.deepEqual([v.stato, v.poi.t], ['libero', 'X']);
     assert.deepEqual(corri([O('a', '08', '13'), O('b', '10', '12')], { a: { p: [1], f: { p01: OGGI + ' 09:00' } } }).ass.b.p, [1]);
   },
+  'al mattino un\'auto gia\' in casa non finisce sul posto di chi parte alle 14'() {
+    const IERI = '2027-01-09', o = [O('a', '08', '10'), O('b', '09', '12')];
+    assert.notEqual(C.assegna(o, { a: { p: [1] } }, {}, OGGI, true, false, IERI).ass.b.p[0], 1);
+    assert.equal(C.assegna(o, { a: { p: [1] } }, {}, OGGI, true, false, OGGI).ass.b.p[0], 1);
+    const x = { a: { p: [1] }, b: { p: [2] } }, m = C.sposta(o, x, {}, OGGI, 'b', 0, 1, IERI); assert.deepEqual([m.ass.a.p, m.ass.b.p], [[2], [1]]);
+    const p = C.sposta(o, x, {}, OGGI, 'b', 0, 1, OGGI); assert.deepEqual([p.ass.a.p, p.ass.b.p], [[1], [1]]);
+    assert.equal(C.assegna(o, p.ass, {}, OGGI, true, false, OGGI).conflitti.length, 0);
+  },
   'fuori dalle 14:15 nessun posto gia\' dato cambia da solo'() {
     const o = [O('a', '08', '14'), O('b', '12', '15')], ass = { a: { p: [3] }, b: { p: [3] } };
     const r = C.assegna(o, ass, {}, OGGI, true, false); assert.deepEqual(r.ass.b.p, [3]); assert.equal(r.conflitti.length, 1);

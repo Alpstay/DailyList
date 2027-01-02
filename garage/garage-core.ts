@@ -32,6 +32,10 @@ namespace GarageCore {
 
   export const nn = (p: number): string => String(p).padStart(2, '0');
   const incrocia = (a: { da: Data; a: Data }, b: { da: Data; a: Data }): boolean => a.da < b.a && b.da < a.a;
+  /** Il passato non conta: si confrontano le auto solo dalla notte in corso in avanti. */
+  const daNotte = (da: Data, notte: Data): Data => da < notte ? notte : da;
+  const urta = (x: Occupazione, y: { da: Data; a: Data }, notte: Data): boolean =>
+    incrocia({ da: daNotte(x.da, notte), a: x.a }, { da: daNotte(y.da, notte), a: y.a });
   const giorni = (a: Data, b: Data): number => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
   export interface Adesso { oggi: Data; ora: string }
   export function adesso(d: Date = new Date()): Adesso {
@@ -73,11 +77,11 @@ namespace GarageCore {
   }
 
   /** Il posto libero che lascia meno notti vuote prima dell'arrivo; a parita', il numero piu' basso. */
-  function migliore(occ: Occupazione[], da: Data, a: Data): number {
+  function migliore(occ: Occupazione[], da: Data, a: Data, notte: Data): number {
     let scelto = 0, buco = Infinity;
     for (let p = 1; p <= POSTI; p++) {
       const qui = occ.filter(x => x.p === p);
-      if (qui.some(x => incrocia(x, { da, a }))) continue;
+      if (qui.some(x => urta(x, { da, a }, notte))) continue;
       const prima = qui.filter(x => x.a <= da).map(x => x.a).sort().pop();
       const b = prima ? giorni(prima, da) : 9999;
       if (b < buco) { buco = b; scelto = p; }
@@ -96,7 +100,7 @@ namespace GarageCore {
    * nuove sui posti liberi e si tolgono le annullate. Unica eccezione: un'auto che
    * arriva oggi e non troverebbe posto.
    */
-  export function assegna(ordini: Ordine[], prima: Assegnazioni, blocchi: Blocchi, oggi: Data, completo: boolean, rinnova = true): Esito {
+  export function assegna(ordini: Ordine[], prima: Assegnazioni, blocchi: Blocchi, oggi: Data, completo: boolean, rinnova = true, notte: Data = oggi): Esito {
     const validi = ordini.filter(o => o.n > 0 && o.cin < o.cout)
       .sort((x, y) => x.cin < y.cin ? -1 : x.cin > y.cin ? 1 : giorni(y.cin, y.cout) - giorni(x.cin, x.cout) || (x.id < y.id ? -1 : 1));
     const fermo = (o: Ordine): boolean => !!prima[o.id]?.m || o.cin <= oggi;
@@ -117,7 +121,7 @@ namespace GarageCore {
           const p = v.p?.[k] || 0;
           if (p < 1 || p > POSTI || a.p.includes(p)) continue;
           const x = occupa(o, v, k, p, oggi);
-          const urto = occ.find(y => y.p === p && incrocia(x, y));
+          const urto = occ.find(y => y.p === p && urta(y, x, notte));
           if (urto && !fermo(o) && rinnova) continue;
           if (urto) conflitti.push({ p, ids: [urto.id, o.id] });
           a.p[k] = p; occ.push(x);
@@ -130,7 +134,7 @@ namespace GarageCore {
         const a = ass[o.id]!;
         if (a.p[k]) continue;
         if (o.partito || o.cout <= oggi) continue;  // gia' via: non gli serve un posto nuovo
-        const p = migliore(occ, o.cin < oggi ? oggi : o.cin, o.cout);
+        const p = migliore(occ, daNotte(o.cin, notte), o.cout, notte);
         if (!p) { senza.push({ id: o.id, k }); continue; }
         a.p[k] = p; occ.push(occupa(o, a, k, p, oggi));
       }
@@ -143,7 +147,7 @@ namespace GarageCore {
   }
 
   /** Spostamento a mano. Se il posto e' di un altro ordine si prova lo scambio. */
-  export function sposta(ordini: Ordine[], ass: Assegnazioni, blocchi: Blocchi, oggi: Data, id: string, k: number, nuovo: number): Spostamento {
+  export function sposta(ordini: Ordine[], ass: Assegnazioni, blocchi: Blocchi, oggi: Data, id: string, k: number, nuovo: number, notte: Data = oggi): Spostamento {
     const o = ordini.find(x => x.id === id), r = copia(ass);
     if (!o || k < 0 || k >= o.n || nuovo < 1 || nuovo > POSTI) return { ok: false, con: '' };
     const a = r[id] || (r[id] = { p: [] });
@@ -154,15 +158,15 @@ namespace GarageCore {
     const gemello = a.p.indexOf(nuovo);
     a.m = 1;
     if (gemello >= 0) { a.p[gemello] = vecchio; a.p[k] = nuovo; return { ok: true, ass: r }; }
-    const mio = { da: o.cin < oggi ? oggi : o.cin, a: o.cout };
+    const mio = { da: o.cin, a: o.cout };
     a.p[k] = nuovo;
-    const urti = occupazioni(ordini.filter(x => x.id !== id), r, blocchi, oggi).filter(x => x.p === nuovo && incrocia(x, mio));
+    const urti = occupazioni(ordini.filter(x => x.id !== id), r, blocchi, oggi).filter(x => x.p === nuovo && urta(x, mio, notte));
     for (const u of urti) {
       const b = r[u.id], bo = ordini.find(x => x.id === u.id);
       if (u.tipo === 'blocco' || !b || !bo) return { ok: false, con: u.id };
       b.p[u.k] = 0;
-      const suo = { da: bo.cin < oggi ? oggi : bo.cin, a: bo.cout };
-      const libero = vecchio > 0 && !occupazioni(ordini, r, blocchi, oggi).some(x => x.p === vecchio && incrocia(x, suo));
+      const suo = { da: bo.cin, a: bo.cout };
+      const libero = vecchio > 0 && !occupazioni(ordini, r, blocchi, oggi).some(x => x.p === vecchio && urta(x, suo, notte));
       if (libero) b.p[u.k] = vecchio;
       else if (b.m || bo.cin <= oggi) return { ok: false, con: u.id };   // in casa o fissato a mano: decide la reception
       // altrimenti resta a 0 e assegna() gli trova un altro posto
