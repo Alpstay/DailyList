@@ -1,23 +1,22 @@
 /* =========================================================
-   GARAGE · pagina del tablet di un posto auto
-   posto.html?posto=07#codice — ogni tablet ha il suo indirizzo e il suo PIN.
-   Non entra nella DailyList: legge solo il proprio posto, cifrato. Il PIN si
-   scrive una volta; dopo un riavvio la pagina si riapre da sola.
+   GARAGE · pagina dei tablet appesi ai posti auto
+   Tutti i tablet aprono lo stesso indirizzo: posto.html#codice. Il PIN dice a
+   ognuno qual e' il suo posto. Si scrive una volta; dopo un riavvio il tablet
+   ritrova da solo il suo posto. Per cambiarlo: dito fermo 3 secondi sul numero.
+   Non entra nella DailyList: legge solo dati cifrati.
    ========================================================= */
 namespace GarageTablet {
   import C = GarageCore;
   const DB = 'https://dailylistsas-default-rtdb.europe-west1.firebasedatabase.app';
-  const posto = (new URLSearchParams(location.search).get('posto') || '').padStart(2, '0');
   const codice = decodeURIComponent(location.hash.slice(1)).trim();
-  const valido = /^(0[1-9]|10)$/.test(posto) && codice.length >= 12;
 
   const el = (id: string): HTMLElement => document.getElementById(id)!;
   const memoria = {
-    leggi(k: string): string | null { try { return localStorage.getItem('garage_' + posto + '_' + k); } catch { return null; } },
-    scrivi(k: string, v: string | null): void { try { v == null ? localStorage.removeItem('garage_' + posto + '_' + k) : localStorage.setItem('garage_' + posto + '_' + k, v); } catch { /* memoria non disponibile */ } }
+    leggi(k: string): string | null { try { return localStorage.getItem('garage_' + k); } catch { return null; } },
+    scrivi(k: string, v: string | null): void { try { v == null ? localStorage.removeItem('garage_' + k) : localStorage.setItem('garage_' + k, v); } catch { /* memoria non disponibile */ } }
   };
-  let pin = memoria.leggi('pin') || '', digitato = '';
-  let busta: C.Busta | null = null, scheda: C.Scheda | null = null;
+  let posto = memoria.leggi('posto') || '', pin = memoria.leggi('pin') || '', digitato = '', cerco = false, annulla = 0;
+  let scheda: C.Scheda | null = null;
   let flusso: EventSource | null = null, ultimoSegnale = Date.now(), inLinea = false;
 
   const oggi = (): C.Data => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -31,7 +30,7 @@ namespace GarageTablet {
   function attesa(testo: string): void { el('attesa-testo').textContent = testo; document.body.dataset.stato = ''; schermo('attesa'); }
 
   function disegna(): void {
-    el('rete').hidden = inLinea;
+    el('rete').hidden = inLinea || !scheda;
     if (!scheda) return;
     const v = C.vista(scheda, oggi());
     document.body.dataset.stato = v.stato;
@@ -40,6 +39,7 @@ namespace GarageTablet {
       riservato: ['Riservato', 'Reserviert · Reserved'],
       uscita: ['In partenza oggi', 'Abreise heute · Departing today']
     };
+    el('numero').textContent = posto;
     el('titolo').textContent = TITOLI[v.stato][0];
     el('titolo2').textContent = TITOLI[v.stato][1];
     el('nome').textContent = v.testo;
@@ -58,31 +58,61 @@ namespace GarageTablet {
     el('pin-errore').textContent = errore;
     document.body.dataset.stato = '';
     schermo('pin');
+    clearTimeout(annulla);
+    if (scheda) annulla = window.setTimeout(() => { digitato = ''; disegna(); }, 30000);   // toccato per sbaglio: torna com'era
   }
   async function tasto(t: string): Promise<void> {
+    if (cerco) return;
     if (t === '⌫') digitato = digitato.slice(0, -1);
     else if (digitato.length < 4) digitato += t;
     tastiera();
-    if (digitato.length < 4) return;
-    const prova = digitato; digitato = '';
-    if (!busta) { tastiera('Nessun dato ricevuto: controlla il Wi-Fi e riprova'); return; }
+    if (digitato.length === 4) await abbina();
+  }
+  /** Cerca quale dei dieci posti si apre con il PIN scritto. */
+  async function abbina(): Promise<void> {
+    const prova = digitato;
+    cerco = true; tastiera('Cerco il posto…');
+    let esito = '';
     try {
-      scheda = await C.decifra(codice, prova, posto, busta);
-      pin = prova; memoria.scrivi('pin', pin); disegna();
-    } catch { tastiera('PIN non corretto'); }
+      const buste: Record<string, C.Busta | null> = {};
+      await Promise.all(Array.from({ length: C.POSTI }, (_, i) => C.nn(i + 1)).map(async n => {
+        const r = await fetch(DB + '/garagetab/' + n + '.json', { cache: 'no-store' });
+        if (!r.ok) throw new Error(String(r.status));
+        buste[n] = await r.json() as C.Busta | null;
+      }));
+      const s = await C.trovaPosto(codice, prova, buste);
+      if (s) {
+        posto = s.posto; pin = prova; scheda = s;
+        memoria.scrivi('posto', posto); memoria.scrivi('pin', pin); memoria.scrivi('busta', JSON.stringify(buste[posto]));
+      } else esito = Object.values(buste).some(b => b?.ct) ? 'PIN non corretto' : 'La reception non ha ancora inviato i dati: apri la scheda Garage e riprova';
+    } catch (e) {
+      esito = /^40[13]$/.test((e as Error).message) ? 'Collegamento non ancora autorizzato: avvisa la reception' : 'Nessuna rete: controlla il Wi-Fi e riprova';
+    }
+    cerco = false; digitato = ''; clearTimeout(annulla);
+    if (esito) { tastiera(esito); return; }
+    disegna(); collega();
   }
 
   async function ricevi(b: C.Busta | null): Promise<void> {
-    if (!b || !b.ct) { if (!scheda) attesa('In attesa dei dati dalla reception'); return; }
-    busta = b; memoria.scrivi('busta', JSON.stringify(b));
-    if (!pin) { tastiera(); return; }
-    try { const s = await C.decifra(codice, pin, posto, b); scheda = s; disegna(); }
-    catch { pin = ''; scheda = null; memoria.scrivi('pin', null); digitato = ''; tastiera('Il PIN è stato cambiato: scrivi quello nuovo'); }
+    if (!b?.ct) return;
+    const mio = posto;
+    try {
+      const s = await C.decifra(codice, pin, mio, b);
+      if (mio !== posto) return;
+      scheda = s; memoria.scrivi('busta', JSON.stringify(b));
+      if (el('s-pin').hidden) disegna();
+    } catch {
+      if (mio !== posto) return;
+      flusso?.close(); flusso = null; scheda = null; posto = pin = digitato = '';
+      for (const k of ['posto', 'pin', 'busta']) memoria.scrivi(k, null);
+      tastiera('Il PIN è stato cambiato: scrivi quello nuovo');
+    }
   }
 
-  function stato(x: boolean): void { inLinea = x; el('rete').hidden = x; }
+  function stato(x: boolean): void { inLinea = x; el('rete').hidden = x || !scheda; }
   function collega(): void {
-    flusso?.close();
+    flusso?.close(); flusso = null;
+    if (!posto) return;
     ultimoSegnale = Date.now();
     const f = flusso = new EventSource(DB + '/garagetab/' + posto + '.json');
     const vivo = (): void => { ultimoSegnale = Date.now(); if (!inLinea) { stato(true); void saluta(); } };
@@ -93,8 +123,8 @@ namespace GarageTablet {
     });
     f.addEventListener('patch', () => collega());
     f.addEventListener('keep-alive', vivo);
-    f.addEventListener('cancel', () => { stato(false); if (!scheda && !busta) attesa('Collegamento non ancora autorizzato: avvisa la reception'); });
-    f.onerror = () => { stato(false); if (!scheda && !busta) attesa('Collegamento non riuscito: controllo il Wi-Fi e riprovo'); };
+    f.addEventListener('cancel', () => stato(false));
+    f.onerror = () => stato(false);
   }
   /** Dice alla reception che il tablet e' acceso. */
   async function saluta(): Promise<void> {
@@ -105,8 +135,7 @@ namespace GarageTablet {
   }
 
   export function avvia(): void {
-    document.querySelectorAll<HTMLElement>('.num').forEach(x => { x.textContent = valido ? posto : '--'; });
-    if (!valido) { attesa('Indirizzo non completo: copialo dalla DailyList, scheda Garage › Tablet'); return; }
+    if (codice.length < 12) { attesa('Indirizzo non completo: copialo dalla DailyList, scheda Garage › Tablet'); return; }
     const tasti = el('tasti');
     for (const t of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫']) {
       const b = document.createElement(t ? 'button' : 'span');
@@ -115,16 +144,24 @@ namespace GarageTablet {
       if (t) b.addEventListener('click', () => void tasto(t));
       tasti.appendChild(b);
     }
-    attesa('Collegamento in corso');
-    const salvata = memoria.leggi('busta');
-    if (salvata) { try { void ricevi(JSON.parse(salvata) as C.Busta); } catch { /* copia rovinata: arriva quella nuova */ } }
-    collega(); void resta();
+    let premuto = 0;
+    const numero = el('lato');
+    numero.addEventListener('pointerdown', () => { premuto = window.setTimeout(() => { digitato = ''; tastiera(); }, 3000); });
+    for (const x of ['pointerup', 'pointerleave', 'pointercancel']) numero.addEventListener(x, () => clearTimeout(premuto));
+    numero.addEventListener('contextmenu', e => e.preventDefault());
+    if (posto && pin) {
+      attesa('Collegamento in corso');
+      const salvata = memoria.leggi('busta');
+      if (salvata) { try { void ricevi(JSON.parse(salvata) as C.Busta); } catch { /* copia rovinata: arriva quella nuova */ } }
+      collega();
+    } else tastiera();
+    void resta();
     document.addEventListener('visibilitychange', () => { if (!document.hidden) void resta(); });
     window.addEventListener('online', collega);
     let g = oggi();
     setInterval(() => {
-      if (Date.now() - ultimoSegnale > 90000) { stato(false); collega(); }
-      if (oggi() !== g) { g = oggi(); disegna(); }
+      if (posto && Date.now() - ultimoSegnale > 90000) { stato(false); collega(); }
+      if (oggi() !== g) { g = oggi(); if (el('s-pin').hidden) disegna(); }
       const m = new Date().getMinutes() % 4;       // pochi pixel: evita l'immagine impressa sullo schermo
       el('s-posto').style.transform = `translate(${[0, 4, 4, 0][m]}px,${[0, 0, 4, 4][m]}px)`;
     }, 30000);

@@ -42,13 +42,17 @@ quelli che ci sono gia', **senza cancellare niente**. Poi Pubblica.
 `garagetab` si legge senza accesso, ma contiene solo dati cifrati: per aprirli servono il codice nel
 link del tablet e il PIN. `garagevivi` contiene solo l'ora dell'ultimo segnale di ogni tablet.
 
-## Tablet
+## Tablet: uno per ogni posto auto
 
-1. Reception › Garage › Tablet dei posti auto › **Copia link** del posto.
+1. Reception › Garage › Tablet dei posti auto › **Copia il link dei tablet**. E' uguale per tutti e dieci.
 2. Nell'app kiosk: link come pagina iniziale, avvio automatico all'accensione, schermo sempre acceso.
-3. Al primo avvio scrivere il PIN. Resta salvato anche dopo un riavvio.
+3. Appendere il tablet e scrivere il **PIN di quel posto** (elenco nella stessa scheda). Il tablet
+   trova il suo posto e lo ricorda anche dopo un riavvio.
+4. Tablet sostituito o spostato: dito fermo 3 secondi sul numero, poi il PIN del nuovo posto.
+
+I dieci PIN sono sempre diversi fra loro. "Nuovo PIN" scollega il tablet di quel posto.
 
 Link e PIN si ricavano da `config/chiaveScatola`: se si cambia quella chiave, cambiano tutti e i
-tablet vanno reimpostati. "Nuovo PIN" cambia solo il PIN di quel posto.
+tablet vanno reimpostati.
 I tablet si aggiornano finche' almeno una postazione Reception e' aperta; altrimenti tengono gli
 ultimi dati, che coprono 7 giorni.

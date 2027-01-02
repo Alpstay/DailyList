@@ -18,7 +18,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.0/firebase-app-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.0/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.0/firebase-auth-compat.js"></script>
-<script src="garage-core.js?v=20270102"></script>
+<script src="garage-core.js?v=20270102b"></script>
 <style>
 :root{
   --ink:#1c2522; --slate:#39433f; --muted:#717975; --muted2:#a5aba7;
@@ -3385,13 +3385,13 @@ Object.assign(I18N.it,{gar_sub:'{0} liberi su {1}',gar_free1:'Libero',gar_outs:'
   gar_exit:'🚗 Auto uscita',gar_exit_undo:'Annulla uscita',gar_exited:'Auto uscita {0}',gar_lab:'Scritta sul tablet',gar_lab_save:'Salva scritta',gar_hand:'Scelto a mano',gar_auto_b:'Torna automatico',
   gar_man_h:'Occupa questo posto a mano',gar_man_t:'Nome, targa o motivo',gar_man_b:'Occupa',gar_man_del:'Libera',gar_man_by:'Occupato a mano',gar_man_err:'Scrivi un testo e due date: la fine deve venire dopo l\'inizio.',gar_man_busy:'In quei giorni il posto {0} è già di {1}. Sposta prima quell\'auto.',
   gar_busy:'Il posto {0} in quei giorni è di {1}, che è già in casa o è stato fissato a mano. Sposta prima quell\'auto.',gar_senza:'Senza posto: {0}. Il garage è pieno in quei giorni: sposta un\'auto o avvisa l\'ospite.',gar_urto:'Posto {0}: due auto negli stessi giorni ({1}). Spostane una.',gar_low:'Nei prossimi 7 giorni restano pochi posti: {0}.',
-  gar_tab_h:'Tablet dei posti auto',gar_tab_p:'Su ogni tablet imposta il suo link come pagina iniziale dell\'app kiosk. Il PIN si scrive una volta sola. I tablet si aggiornano finché almeno una postazione Reception è aperta.',gar_tab_link:'Copia link',gar_tab_ok:'Copiato ✓',gar_tab_new:'Nuovo PIN',gar_tab_conf:'Cambiare il PIN del posto {0}? Il tablet lo chiederà di nuovo.',gar_tab_on:'In linea',gar_tab_off:'Spento o senza rete da {0}',gar_tab_mai:'Mai collegato',
+  gar_tab_h:'Tablet dei posti auto',gar_tab_p:'Il link è uguale per tutti i tablet: impostalo come pagina iniziale dell\'app kiosk. Poi, sul tablet, scrivi il PIN del posto a cui è appeso: da quel momento mostra quel posto, anche dopo un riavvio. Per cambiare posto tieni premuto 3 secondi il numero sullo schermo. I tablet si aggiornano finché almeno una postazione Reception è aperta.',gar_tab_giu:'Tablet spenti o senza rete: {0}',gar_tab_link:'Copia il link dei tablet',gar_tab_ok:'Copiato ✓',gar_tab_new:'Nuovo PIN',gar_tab_conf:'Cambiare il PIN del posto {0}? Il tablet lo chiederà di nuovo.',gar_tab_on:'In linea',gar_tab_off:'Spento o senza rete da {0}',gar_tab_mai:'Mai collegato',
   gar_tab_err:'I tablet non ricevono i dati: nel database mancano le regole «garagetab» e «garagevivi» (vedi garage/LEGGIMI.md). Codice: {0}',gar_core:'Il motore dei posti non si è caricato: ricarica la pagina.',gar_wait:'Calcolo i PIN…',gar_guest:'Ospite'});
 Object.assign(I18N.en,{gar_sub:'{0} free of {1}',gar_free1:'Free',gar_outs:'Leaves today',gar_outd:'Leaves',gar_until:'until {0}',gar_from:'from {0}',gar_spot:'Spot {0}',gar_move:'Spot',gar_nospot:'— choose —',
   gar_exit:'🚗 Car left',gar_exit_undo:'Undo',gar_exited:'Car left {0}',gar_lab:'Text on the tablet',gar_lab_save:'Save text',gar_hand:'Chosen by hand',gar_auto_b:'Back to automatic',
   gar_man_h:'Occupy this spot by hand',gar_man_t:'Name, plate or reason',gar_man_b:'Occupy',gar_man_del:'Free up',gar_man_by:'Occupied by hand',gar_man_err:'Enter a text and two dates: the end must be after the start.',gar_man_busy:'Spot {0} already belongs to {1} on those days. Move that car first.',
   gar_busy:'Spot {0} belongs to {1} on those days, who is in house or was placed by hand. Move that car first.',gar_senza:'Without a spot: {0}. The garage is full on those days: move a car or tell the guest.',gar_urto:'Spot {0}: two cars on the same days ({1}). Move one.',gar_low:'Few spots left in the next 7 days: {0}.',
-  gar_tab_h:'Parking spot tablets',gar_tab_p:'Set each link as the start page of the kiosk app on its tablet. The PIN is entered once. Tablets update while at least one Reception screen is open.',gar_tab_link:'Copy link',gar_tab_ok:'Copied ✓',gar_tab_new:'New PIN',gar_tab_conf:'Change the PIN of spot {0}? The tablet will ask for it again.',gar_tab_on:'Online',gar_tab_off:'Off or no network for {0}',gar_tab_mai:'Never connected',
+  gar_tab_h:'Parking spot tablets',gar_tab_p:'All tablets share one link: set it as the start page of the kiosk app. Then enter on the tablet the PIN of the spot it hangs at: from then on it shows that spot, even after a restart. To change spot, hold the number on the screen for 3 seconds. Tablets update while at least one Reception screen is open.',gar_tab_giu:'Tablets off or without network: {0}',gar_tab_link:'Copy the tablet link',gar_tab_ok:'Copied ✓',gar_tab_new:'New PIN',gar_tab_conf:'Change the PIN of spot {0}? The tablet will ask for it again.',gar_tab_on:'Online',gar_tab_off:'Off or no network for {0}',gar_tab_mai:'Never connected',
   gar_tab_err:'Tablets receive no data: the database is missing the "garagetab" and "garagevivi" rules (see garage/LEGGIMI.md). Code: {0}',gar_core:'The parking engine did not load: reload the page.',gar_wait:'Calculating PINs…',gar_guest:'Guest'});
 let GARAGE=LS.get('abo_garage',null)||{};
 const garageAttivo=prop=>prop==='saslong';
@@ -3506,18 +3506,18 @@ function garageAscolta(){
 }
 async function garageSegreti(){
   const k=await scatolaChiave(); if(!k) return false;
-  for(let p=1;p<=GC().POSTI;p++){ const n=GC().nn(p), v=Number((GARAGE._pin||{})['p'+n])||0;
-    if(!GARSEG[n]||GARSEG[n].v!==v) GARSEG[n]={v:v,cod:await GC().codiceLink(k,n),pin:await GC().pin(k,n,v)}; }
+  const v={}; Object.keys(GARAGE._pin||{}).forEach(x=>{ v[x.slice(1)]=Number(GARAGE._pin[x])||0; });
+  const firma=GC().canonico(v); if(GARSEG.firma!==firma) GARSEG=Object.assign({firma:firma},await GC().abbinamento(k,v));
   return true;
 }
 async function garageTablet(){
   if(GAROCC) return; GAROCC=true;
-  const prima=GARERR, avevo=Object.keys(GARSEG).length;
+  const prima=GARERR, avevo=GARSEG.firma;
   try{
     if(!garAggiornato(GARAGE._ass)||!(await garageSegreti())) return;
     const ord=garageOrdini('saslong'), ass=garEsito(GARAGE._ass||{}).ass, oggi=scatolaOggi();
     for(let p=1;p<=GC().POSTI;p++){
-      const n=GC().nn(p), s=GARSEG[n], sch=GC().scheda(p,ord,ass,garMan(),oggi,scatolaPiuGiorni(oggi,7)), h=await GC().impronta(s.cod,s.pin,sch);
+      const n=GC().nn(p), s={cod:GARSEG.codice,pin:GARSEG.pin[n]}, sch=GC().scheda(p,ord,ass,garMan(),oggi,scatolaPiuGiorni(oggi,7)), h=await GC().impronta(s.cod,s.pin,sch);
       if(GARPUB[n]===h) continue;
       const ref=fdb.ref('garagetab/'+n);
       if((await ref.child('h').once('value')).val()!==h) await ref.set(await GC().cifra(s.cod,s.pin,sch));
@@ -3525,10 +3525,10 @@ async function garageTablet(){
     }
     GARERR='';
   }catch(e){ GARERR=String((e&&e.code)||(e&&e.message)||e); }
-  finally{ GAROCC=false; if((prima!==GARERR||!avevo)&&RECTAB==='garage'&&SESSION.role==='reception') renderModule(); }
+  finally{ GAROCC=false; if((prima!==GARERR||avevo!==GARSEG.firma)&&RECTAB==='garage'&&SESSION.role==='reception') renderModule(); }
 }
-function garageLink(n,b){
-  const u=new URL('posto.html?posto='+n+'#'+GARSEG[n].cod,location.href).href, fatto=()=>{ b.textContent=t('gar_tab_ok'); };
+function garageLink(b){
+  const u=new URL('posto.html#'+GARSEG.codice,location.href).href, fatto=()=>{ b.textContent=t('gar_tab_ok'); };
   if(navigator.clipboard) navigator.clipboard.writeText(u).then(fatto).catch(()=>prompt(t('gar_tab_link'),u)); else prompt(t('gar_tab_link'),u);
 }
 function garagePin(n){ if(confirm(t('gar_tab_conf',n))) garSotto('_pin','p'+n,(Number((GARAGE._pin||{})['p'+n])||0)+1); }
@@ -3540,7 +3540,7 @@ function garTabletHtml(){
   const ns=Array.from({length:GC().POSTI},(_,i)=>GC().nn(i+1));
   return `<details class="gar-tab" ${GARTAB?'open':''} ontoggle="if(GARTAB!==this.open){GARTAB=this.open;garageMotore();renderModule();}"><summary>${t('gar_tab_h')}</summary><div class="ls-help" style="margin:8px 0">${t('gar_tab_p')}</div>
     ${GARERR?`<div class="gar-av">${escHtml(t('gar_tab_err',GARERR))}</div>`:''}
-    ${GARSEG['10']?ns.map(n=>`<div class="gar-tr"><b>${n}</b><span>PIN <code>${GARSEG[n].pin}</code></span><span class="vis">${garVisto(n)[1]}</span><button class="chip pl-btn gar-b" onclick="garageLink('${n}',this)">${t('gar_tab_link')}</button><button class="chip pl-btn gar-b" onclick="garagePin('${n}')">${t('gar_tab_new')}</button></div>`).join(''):`<div class="empty">${t('gar_wait')}</div>`}</details>`;
+    ${GARSEG.pin?`<div style="margin-bottom:10px"><button class="ra-btn" onclick="garageLink(this)">${t('gar_tab_link')}</button></div>`+ns.map(n=>`<div class="gar-tr"><b>${n}</b><span>PIN <code>${GARSEG.pin[n]}</code></span><span class="vis">${garVisto(n)[1]}</span><button class="chip pl-btn gar-b" onclick="garagePin('${n}')">${t('gar_tab_new')}</button></div>`).join(''):`<div class="empty">${t('gar_wait')}</div>`}</details>`;
 }
 /* --- schermata --- */
 function garSelect(o,a,k){
@@ -3585,6 +3585,7 @@ function viewGarage(prop){
   const notte=tutti.filter(o=>garageNotte(o,g)||(o.man&&!o.n&&o.cin<=g&&g<o.cout)), poi=tutti.filter(o=>(o.n>0||o.ver)&&o.cin>g).sort((a,b)=>a.cin<b.cin?-1:a.cin>b.cin?1:0);
   const occupati=d=>new Set(occ.filter(x=>x.da<=d&&d<x.a).map(x=>x.p)).size;
   const lib=N-occupati(g), pochi=Array.from({length:7},(_,i)=>scatolaPiuGiorni(oggi,i)).map(d=>[d,N-occupati(d)]).filter(x=>x[1]<=2);
+  const giu=Array.from({length:N},(_,i)=>GC().nn(i+1)).filter(n=>garVisto(n)[0]==='crit');
   const mappa=Array.from({length:N},(_,i)=>{
     const p=i+1, dentro=occ.find(x=>x.p===p&&x.da<=g&&g<x.a), esce=occ.find(x=>x.p===p&&x.a===g&&x.da<x.a&&x.tipo==='ordine'&&!x.fuori), x=esce||dentro;
     const urto=es.conflitti.some(c=>c.p===p), o=x&&x.tipo==='ordine'?tutti.find(y=>y.id===x.id):null, dopo=!x&&occ.filter(y=>y.p===p&&y.da>g).sort((a,b)=>a.da<b.da?-1:1)[0];
@@ -3596,6 +3597,7 @@ function viewGarage(prop){
     ${es.senza.length?`<div class="gar-av">${escHtml(t('gar_senza',[...new Set(es.senza.map(x=>x.id))].map(id=>{const o=tutti.find(y=>y.id===id);return garNome(id)+' ('+garGG(o.cin)+'–'+garGG(o.cout)+')';}).join(', ')))}</div>`:''}
     ${es.conflitti.map(c=>`<div class="gar-av">${escHtml(t('gar_urto',GC().nn(c.p),c.ids.map(garNome).join(' / ')))}</div>`).join('')}
     ${pochi.length?`<div class="ls-help" style="margin-bottom:8px">⚠️ ${t('gar_low',pochi.map(x=>garGG(x[0])+' ('+x[1]+')').join(', '))}</div>`:''}
+    ${giu.length?`<div class="ls-help" style="margin-bottom:8px">📵 ${t('gar_tab_giu',giu.join(', '))}</div>`:''}
     <div class="gar-map">${mappa}</div>${GARSEL?garPannello(GARSEL,occ,tutti,ass,oggi):''}
     <div class="ra-block"><div class="ra-row"><input id="garRoom" class="ra-inp sm" inputmode="numeric" placeholder="${t('gar_room')}" aria-label="${t('gar_room')}" value="${garVal('garRoom')}"><button class="ra-btn" onclick="garageAggiungi()">${t('gar_add')}</button></div></div>
     ${notte.length?notte.map(o=>garageCard(o,ass)).join(''):`<div class="empty">${t('gar_none')}</div>`}

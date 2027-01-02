@@ -35,9 +35,9 @@ section{height:100%}
 #rete{position:fixed;right:2vw;bottom:2vh;font-size:max(12px,1.4vw);color:var(--muted)}
 #s-attesa,#s-pin{display:flex;align-items:center;justify-content:center;gap:7vw;padding:4vh 5vw;text-align:center}
 #s-attesa{flex-direction:column;gap:3vh}
-.num.grande{font-size:20vw;line-height:1}
+.aiuto{font-size:max(16px,1.9vw);color:var(--muted);margin-top:1.5vh;max-width:18em}
 #attesa-testo{font-size:max(18px,2.4vw);color:var(--muted);max-width:30em}
-#s-pin h1{font-size:max(22px,3.4vw)}
+#s-pin h1{font-size:max(28px,4.6vw)}
 #pin-cifre{font-size:max(30px,5vw);letter-spacing:.25em;margin:2vh 0 0 .25em}
 #pin-errore{min-height:1.5em;color:#9c4436;font-weight:700;font-size:max(15px,1.7vw);max-width:20em;margin:1vh auto 0}
 #tasti{display:grid;grid-template-columns:repeat(3,minmax(64px,10vw));gap:1.4vw}
@@ -55,13 +55,13 @@ section{height:100%}
 </style>
 </head>
 <body>
-<section id="s-attesa"><div class="num grande belleza"></div><p id="attesa-testo" role="status"></p></section>
+<section id="s-attesa"><div class="belleza marchio">Alpstay - Smart Hotel Saslong</div><p id="attesa-testo" role="status"></p></section>
 <section id="s-pin" hidden>
-  <div><div class="num grande belleza"></div><h1 class="belleza">PIN del posto auto</h1><div id="pin-cifre" aria-hidden="true"></div><p id="pin-errore" role="alert"></p></div>
+  <div><h1 class="belleza">PIN del posto auto</h1><p class="aiuto">Scrivi il PIN del posto a cui è appeso questo tablet</p><div id="pin-cifre" aria-hidden="true"></div><p id="pin-errore" role="alert"></p></div>
   <div id="tasti"></div>
 </section>
 <section id="s-posto" hidden>
-  <div class="lato"><div class="num belleza"></div><small>Posto · Platz · Spot</small></div>
+  <div class="lato" id="lato"><div class="num belleza" id="numero"></div><small>Posto · Platz · Spot</small></div>
   <div class="testo">
     <div class="marchio belleza">Alpstay - Smart Hotel Saslong</div>
     <div class="centro"><h1 id="titolo" class="belleza"></h1><p id="titolo2"></p><p id="nome"></p><p id="fino"></p><p id="data"></p><p id="poi"></p></div>

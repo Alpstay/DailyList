@@ -71,12 +71,17 @@ const prove: Record<string, () => void | Promise<void>> = {
     assert.equal(C.nomeBreve('DE LUCA ANNA'), 'Anna D.'); assert.equal(C.nomeBreve(''), '');
     assert(!JSON.stringify(s).includes('Rossi'));
   },
-  async 'PIN: apre solo il suo tablet, cambia con la versione'() {
-    const k = 'chiave-di-prova-lunga', c = await C.codiceLink(k, '07'), p = await C.pin(k, '07', 0), s = { posto: '07', ev: [] };
-    assert.match(p, /^\d{4}$/); assert.match(c, /^[a-z2-9]{18}$/);
-    const b = await C.cifra(c, p, s); assert.deepEqual(await C.decifra(c, p, '07', b), s);
-    await assert.rejects(C.decifra(c, p === '0000' ? '0001' : '0000', '07', b)); await assert.rejects(C.decifra(c, p, '08', b));
-    assert.notEqual(p, await C.pin(k, '07', 1)); assert.notEqual(c, await C.codiceLink(k, '08'));
+  async 'PIN: dieci diversi, ognuno apre solo il suo posto'() {
+    for (const k of ['chiave-di-prova-lunga', 'altra-chiave-di-prova', 'terza-chiave-di-prova']) {
+      const a = await C.abbinamento(k, {}), pin = Object.values(a.pin) as string[];
+      assert.equal(new Set(pin).size, 10); assert(pin.every(x => /^\d{4}$/.test(x))); assert.match(a.codice, /^[a-z2-9]{18}$/);
+      if (k[0] !== 'c') continue;
+      const buste: any = {}; for (const n of Object.keys(a.pin)) buste[n] = await C.cifra(a.codice, a.pin[n], { posto: n, ev: [] });
+      for (const n of Object.keys(a.pin)) assert.equal((await C.trovaPosto(a.codice, a.pin[n], buste)).posto, n);
+      const sbagliato = ['0000', '1111', '2222'].find(x => !pin.includes(x)); assert.equal(await C.trovaPosto(a.codice, sbagliato, buste), null);
+      const b = await C.abbinamento(k, { '07': 1 }); assert.notEqual(b.pin['07'], a.pin['07']); assert.equal(b.pin['06'], a.pin['06']); assert.equal(b.codice, a.codice);
+      assert.equal(await C.trovaPosto(a.codice, b.pin['07'], buste), null);
+    }
   },
   'mille situazioni a caso: mai due auto sullo stesso posto'() {
     let x = 7; const r = (n: number) => (x = x * 48271 % 2147483647) % n;

@@ -219,22 +219,33 @@ var GarageCore;
         const k = await crypto.subtle.importKey('raw', te.encode(chiave), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
         return new Uint8Array(await crypto.subtle.sign('HMAC', k, te.encode(testo)));
     }
-    async function codiceLink(segreto, posto) {
-        return Array.from(await hmac(segreto, 'garage-link|' + posto)).slice(0, 18).map(x => ALFABETO[x % ALFABETO.length]).join('');
+    /**
+     * Un codice per il link, uguale per tutti i tablet, e un PIN per ogni posto.
+     * I dieci PIN sono sempre diversi: e' il PIN a dire al tablet qual e' il suo posto.
+     * `versioni` ("07" -> 2) cresce a ogni "Nuovo PIN".
+     */
+    async function abbinamento(segreto, versioni) {
+        const codice = Array.from(await hmac(segreto, 'garage-link')).slice(0, 18).map(x => ALFABETO[x % ALFABETO.length]).join('');
+        const pin = {}, usati = new Set();
+        for (let p = 1; p <= GarageCore.POSTI; p++) {
+            let x = '', giro = 0;
+            do {
+                const h = await hmac(segreto, ['garage-pin', GarageCore.nn(p), versioni[GarageCore.nn(p)] || 0, giro++].join('|'));
+                x = String(new DataView(h.buffer, h.byteOffset).getUint32(0) % 10000).padStart(4, '0');
+            } while (usati.has(x));
+            usati.add(x);
+            pin[GarageCore.nn(p)] = x;
+        }
+        return { codice, pin };
     }
-    GarageCore.codiceLink = codiceLink;
-    async function pin(segreto, posto, versione) {
-        const h = await hmac(segreto, 'garage-pin|' + posto + '|' + versione);
-        return String(new DataView(h.buffer, h.byteOffset).getUint32(0) % 10000).padStart(4, '0');
-    }
-    GarageCore.pin = pin;
+    GarageCore.abbinamento = abbinamento;
     const chiavi = new Map();
-    function chiaveTablet(codice, pinTablet, posto) {
-        const id = [codice, pinTablet, posto].join('|');
+    function chiaveTablet(codice, pinTablet) {
+        const id = codice + '|' + pinTablet;
         let k = chiavi.get(id);
         if (!k) {
             k = crypto.subtle.importKey('raw', te.encode(codice + ':' + pinTablet), 'PBKDF2', false, ['deriveKey'])
-                .then(m => crypto.subtle.deriveKey({ name: 'PBKDF2', salt: te.encode('alpstay-garage-' + posto), iterations: 150000, hash: 'SHA-256' }, m, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']));
+                .then(m => crypto.subtle.deriveKey({ name: 'PBKDF2', salt: te.encode('alpstay-garage'), iterations: 150000, hash: 'SHA-256' }, m, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']));
             chiavi.set(id, k);
         }
         return k;
@@ -246,13 +257,27 @@ var GarageCore;
     GarageCore.impronta = impronta;
     async function cifra(codice, pinTablet, s) {
         const iv = crypto.getRandomValues(new Uint8Array(12));
-        const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode(s.posto) }, await chiaveTablet(codice, pinTablet, s.posto), te.encode(JSON.stringify(s)));
+        const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode(s.posto) }, await chiaveTablet(codice, pinTablet), te.encode(JSON.stringify(s)));
         return { v: 1, h: await impronta(codice, pinTablet, s), iv: b64(iv), ct: b64(new Uint8Array(ct)) };
     }
     GarageCore.cifra = cifra;
     async function decifra(codice, pinTablet, posto, b) {
-        const x = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(b.iv), additionalData: te.encode(posto) }, await chiaveTablet(codice, pinTablet, posto), un64(b.ct));
+        const x = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(b.iv), additionalData: te.encode(posto) }, await chiaveTablet(codice, pinTablet), un64(b.ct));
         return JSON.parse(new TextDecoder().decode(x));
     }
     GarageCore.decifra = decifra;
+    /** Il posto che si apre con questo PIN, oppure null. */
+    async function trovaPosto(codice, pinTablet, buste) {
+        for (const posto of Object.keys(buste).sort()) {
+            const b = buste[posto];
+            if (!b?.ct)
+                continue;
+            try {
+                return await decifra(codice, pinTablet, posto, b);
+            }
+            catch { /* non e' il suo */ }
+        }
+        return null;
+    }
+    GarageCore.trovaPosto = trovaPosto;
 })(GarageCore || (GarageCore = {}));
