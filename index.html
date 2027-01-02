@@ -3248,12 +3248,34 @@ var VISTA_CORRENTE='';
 var SCROLL_ULTIMO=0, TOCCO_ULTIMO=0, RIDISEGNO_DOPO=0;
 addEventListener('scroll',function(){ SCROLL_ULTIMO=performance.now(); },{passive:true});
 ['pointerdown','keydown','click'].forEach(function(ev){ addEventListener(ev,function(){ TOCCO_ULTIMO=performance.now(); },true); });
+/* SCHERMATA FERMA (2/1/2027): ogni scrittura di qualunque dispositivo arriva a
+   tutti e chiedeva un ridisegno completo. Con un telefono che scriveva di
+   continuo la pagina sfarfallava e i clic cadevano su bottoni appena sostituiti.
+   Regole: 1) chi sta usando l'app ridisegna subito; 2) mai fra la pressione e il
+   rilascio; 3) dal database al massimo un ridisegno al secondo; 4) se la
+   schermata e' identica non si tocca. */
+var PREMUTO=0, RID_ULTIMO=0, RID_HTML='', RID_CONTA=[], RID_DIAG='';
+addEventListener('pointerdown',function(){ PREMUTO=performance.now(); },true);
+['pointerup','pointercancel'].forEach(function(ev){ addEventListener(ev,function(){ PREMUTO=0; },true); });
+function ridDiagnosi(){
+  // Se le richieste sono troppe si scrive da quale riga arrivano, per trovarle.
+  const ora=performance.now(); let riga='';
+  try{ riga=((String(new Error().stack).split('\n').slice(3).find(x=>/index\.html|DailyList\//.test(x))||'').match(/:(\d+):\d+\)?$/)||[])[1]||''; }catch(e){}
+  RID_CONTA.push([ora,riga]); while(RID_CONTA.length&&ora-RID_CONTA[0][0]>10000) RID_CONTA.shift();
+  if(RID_CONTA.length<12){ RID_DIAG=''; return; }
+  const n={}; RID_CONTA.forEach(x=>{ n[x[1]]=(n[x[1]]||0)+1; });
+  const k=Object.keys(n).sort((a,b)=>n[b]-n[a])[0]; RID_DIAG=' · ⚙ '+k+'×'+n[k];
+}
 function renderModule(){
   clearTimeout(RIDISEGNO_DOPO);
+  const adesso=performance.now(), mano=adesso-TOCCO_ULTIMO<1500;
+  ridDiagnosi();
+  if(PREMUTO&&adesso-PREMUTO<1500){ RIDISEGNO_DOPO=setTimeout(renderModule,120); return; }
+  if(!mano&&(SESSION.role+'|'+SESSION.prop)===VISTA_CORRENTE&&adesso-RID_ULTIMO<1000){ RIDISEGNO_DOPO=setTimeout(renderModule,1000-(adesso-RID_ULTIMO)); return; }
   if((SESSION.role+'|'+SESSION.prop)===VISTA_CORRENTE && SCROLL_ULTIMO>TOCCO_ULTIMO && performance.now()-SCROLL_ULTIMO<200){
     RIDISEGNO_DOPO=setTimeout(renderModule,220); return;
   }
-  document.getElementById('modSub').textContent=giornoEtichetta(0)+' · '+((PROPS.find(p=>p.id===SESSION.prop)||{}).full||'')+(typeof scatolaStamp==='function'?' · '+scatolaStamp():'')+(typeof APP_VERSIONE!=='undefined'?' · v'+APP_VERSIONE:'');
+  document.getElementById('modSub').textContent=giornoEtichetta(0)+' · '+((PROPS.find(p=>p.id===SESSION.prop)||{}).full||'')+(typeof scatolaStamp==='function'?' · '+scatolaStamp():'')+(typeof APP_VERSIONE!=='undefined'?' · v'+APP_VERSIONE:'')+(SESSION.role==='reception'?RID_DIAG:'');
   const bell=document.getElementById('tbBell'); if(bell) bell.innerHTML=dailyTaskBell();
   document.querySelectorAll('#propSwitch button').forEach(b=>b.classList.toggle('on',b.textContent===(PROPS.find(p=>p.id===SESSION.prop)||{}).name));
   const b=document.getElementById('modBody');
@@ -3261,10 +3283,11 @@ function renderModule(){
   const cambiaVista=(vista!==VISTA_CORRENTE);
   const y=window.scrollY||document.documentElement.scrollTop||0;
   document.body.classList.toggle('role-rec',SESSION.role==='reception');
-  if(SESSION.role==='reception') b.innerHTML=viewReception(); if(SESSION.role==='reception') setTimeout(doppieControlla,300);
-  else if(SESSION.role==='piani') b.innerHTML=viewPiani();
-  else if(SESSION.role==='lavanderia') b.innerHTML=viewLavanderia();
-  else b.innerHTML=viewBackoffice();
+  const html=SESSION.role==='reception'?viewReception():SESSION.role==='piani'?viewPiani():SESSION.role==='lavanderia'?viewLavanderia():viewBackoffice();
+  RID_ULTIMO=performance.now();
+  if(!mano&&!cambiaVista&&html===RID_HTML&&b.childNodes.length){ try{ lettiCheckMostra(); }catch(e){} return; }
+  RID_HTML=html; b.innerHTML=html;
+  if(SESSION.role==='reception') setTimeout(doppieControlla,300);
   try{ lettiCheckMostra(); }catch(e){}
   VISTA_CORRENTE=vista;
   if(cambiaVista){ window.scrollTo(0,0); }
@@ -6582,7 +6605,7 @@ document.addEventListener('visibilitychange',function(){
 });
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2027-01-02.3';
+const APP_VERSIONE='2027-01-02.4';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
