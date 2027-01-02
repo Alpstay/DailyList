@@ -6032,6 +6032,7 @@ let LETTI_IERI=LS.get('abo_lettiieri',null)||{saslong:{},hartmann:{},acadia:{}};
 // nulla: un telefono appena aperto, con la copia locale vuota, cancellerebbe
 // la disposizione di ieri per tutti.
 let LETTI_IERI_LETTI=false;
+const LETTI_IERI_T={};
 function lettiIeriDi(prop,rn,oggi){
   const m=(LETTI_IERI[prop]||{})[String(rn)]; if(!m) return null;
   if(m.g&&m.g<oggi&&m.cfg) return {cfg:m.cfg,guess:!!m.guess,g:m.g};
@@ -6064,7 +6065,12 @@ function lettiIeriMemorizza(oggi){
       if(m.g&&m.g<oggi){ n={gP:m.g,cfgP:m.cfg,guessP:!!m.guess}; }
       n.g=oggi; n.cfg=String(x.config); n.guess=!!x.cfgGuess;
       if(m.g===n.g&&m.cfg===n.cfg&&!!m.guess===n.guess) return;
-      mem[rn]=n; scrivi[prop+'/'+rn]=n;
+      // Se un altro dispositivo vede letti diversi, non ci si corregge a vicenda
+      // all'infinito (sfarfallio del 2/1/2027: 37 scritture al secondo): la
+      // stessa stanza si riscrive al massimo ogni 10 minuti.
+      const ks=prop+'/'+rn; if(m.g===oggi&&Date.now()-(LETTI_IERI_T[ks]||0)<600000) return;
+      LETTI_IERI_T[ks]=Date.now();
+      mem[rn]=n; scrivi[ks]=n;
     });
   });
   if(!Object.keys(scrivi).length) return;
@@ -6605,7 +6611,7 @@ document.addEventListener('visibilitychange',function(){
 });
 // Alzare a ogni pubblicazione: compare in testa a ogni schermata, cosi' si
 // vede subito quale versione e' effettivamente online.
-const APP_VERSIONE='2027-01-02.4';
+const APP_VERSIONE='2027-01-02.5';
 
 function scatolaDaFilePossibile(){
   return location.protocol==='http:'||location.protocol==='https:';
