@@ -3781,8 +3781,7 @@ function printList(kind){
     if(kind==='partenze'&&i===3&&/€/.test(String(c))) cls+=' c-bal';
     return `<td class="${cls}">${esc(c)}</td>`;
   }).join('')+'</tr>').join('');
-  const html=`<!doctype html><html><head><meta charset="utf-8"><title>PROVA garage · DailyList</title>
-<meta name="robots" content="noindex,nofollow">
+  const html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(propName)} · ${esc(title)}</title>
   <style>
     *{box-sizing:border-box} body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#16232a;margin:28px}
     .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #16232a;padding-bottom:10px;margin-bottom:6px}
@@ -3833,8 +3832,7 @@ function printCart(){
   } else {
     bodyHtml = page('',rooms,tot,false);
   }
-  const html=`<!doctype html><html><head><meta charset="utf-8"><title>PROVA garage · DailyList</title>
-<meta name="robots" content="noindex,nofollow">
+  const html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(propName)} · ${esc(t('pr_cart_title'))}</title>
   <style>
     *{box-sizing:border-box} body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#16232a;margin:28px}
     .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #16232a;padding-bottom:10px}
@@ -3877,8 +3875,7 @@ function printRooming(gid){
   const nome=rr[0].group||t('keys_group_anon',rr.length);
   const chiavi=rr.reduce((s,a)=>s+(a.pax||0),0);
   const righe=rr.map(a=>`<tr><td class="c-rn">${esc(a.rn)}</td><td>${esc(a.guest||'—')}</td><td>${esc(a.type||'')}</td><td class="q">${a.pax||0}</td><td class="sign"></td></tr>`).join('');
-  printHTML(`<!doctype html><html><head><meta charset="utf-8"><title>PROVA garage · DailyList</title>
-<meta name="robots" content="noindex,nofollow">
+  printHTML(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(propName)} · ${esc(nome)}</title>
   <style>
     *{box-sizing:border-box} body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#16232a;margin:28px}
     .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #16232a;padding-bottom:10px}
@@ -7325,8 +7322,7 @@ function printLavanderia(){
     </section>`;
   }
 
-  printHTML(`<!doctype html><html><head><meta charset="utf-8"><title>PROVA garage · DailyList</title>
-<meta name="robots" content="noindex,nofollow">
+  printHTML(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(propName)} · ${esc(t('lav_h'))}</title>
   <style>
     *{box-sizing:border-box} body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#16232a;margin:28px}
     .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #16232a;padding-bottom:10px}
@@ -7718,8 +7714,7 @@ function trendBars(series){
     const lbl=`${WD[d.date.getDay()]} ${d.date.getDate()} ${MO[d.date.getMonth()]} · ${fmtH(d.tot)}`;
     // la previsione corretta è un trattino: si vede dove scenderebbe applicando le proposte
     const corrY='';   // il totale del giorno non cambia con le correzioni: cambia solo chi lo fa
-    return `<g class="tb-g"><title>PROVA garage · DailyList</title>
-<meta name="robots" content="noindex,nofollow"><rect x="${x}" y="${H-h}" width="${BW}" height="${h}" rx="2" class="${cls}"/>${corrY}<rect x="${x}" y="0" width="${BW}" height="${H}" fill="transparent"/></g>`;
+    return `<g class="tb-g"><title>${lbl}</title><rect x="${x}" y="${H-h}" width="${BW}" height="${h}" rx="2" class="${cls}"/>${corrY}<rect x="${x}" y="0" width="${BW}" height="${H}" fill="transparent"/></g>`;
   }).join('');
   const todayX=TREND_PAST*(BW+GAP)-GAP/2;
   const ticks=days.map((d,i)=>(d.date.getDate()===1||i===0||i===TREND_PAST)?`<text x="${i*(BW+GAP)+BW/2}" y="${H+12}" class="tb-tick">${d.date.getDate()}/${d.date.getMonth()+1}</text>`:'').join('');
@@ -7757,8 +7752,7 @@ function trendGapBars(series){
   const bars=rows.map((r,i)=>{
     const x=i*(BW+GAP), h=Math.max(r.now?2:0,H-y(r.now));
     const tick=Math.abs(r.cor-r.now)>60?`<rect x="${x-1}" y="${y(r.cor)-1}" width="${BW+2}" height="2" class="tb-corr"/>`:'';
-    return `<g class="tb-g"><title>PROVA garage · DailyList</title>
-<meta name="robots" content="noindex,nofollow"><rect x="${x}" y="${H-h}" width="${BW}" height="${h}" rx="2" class="tb-gap"/>${tick}</g>`;
+    return `<g class="tb-g"><title>${WD[r.d.date.getDay()]} ${r.d.date.getDate()} ${MO[r.d.date.getMonth()]} · ${t('trend_gap_now',fmtH(r.now))}${Math.abs(r.cor-r.now)>60?' · '+t('trend_gap_cor',fmtH(r.cor)):''}</title><rect x="${x}" y="${H-h}" width="${BW}" height="${h}" rx="2" class="tb-gap"/>${tick}</g>`;
   }).join('');
   const ticks=rows.map((r,i)=>(i%3===0)?`<text x="${i*(BW+GAP)+BW/2}" y="${H+12}" class="tb-tick">${r.d.date.getDate()}/${r.d.date.getMonth()+1}</text>`:'').join('');
   return `<svg class="tb tb-sm" viewBox="0 0 ${W} ${H+16}" preserveAspectRatio="none" role="img" aria-label="Squilibrio giornaliero previsto">${bars}${ticks}</svg>`;
